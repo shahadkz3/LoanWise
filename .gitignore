@@ -1,0 +1,41 @@
+.venv/
+/reports/
+/data/raw/
+/data/processed/
+/models/
+__pycache__/
+
+# Local dependencies, builds and generated verification
+node_modules/
+dist/
+.sites-runtime/
+.verification/
+*.log
+.DS_Store
+*.pyc
+
+# Private configuration and credentials; only reviewed examples are tracked
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+.secrets/
+secrets/
+.netrc
+.npmrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Model/preprocessing binaries, wherever generated
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.pt
+*.pth
+*.h5
+*.keras

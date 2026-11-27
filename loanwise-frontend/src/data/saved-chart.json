@@ -1,0 +1,8 @@
+{
+  "kind": "Saved final-test precision-recall chart",
+  "source": "reports/figures/test_precision_recall.png",
+  "sha256": "5ab546c79db36c871e2d66d57b16448a9c8f063d8324d10a381aab3424e2f57c",
+  "modelVersion": "random_forest-1.0.0-b17ce199cb16",
+  "artifactSha256": "b17ce199cb166d875815e40fd2f2e44168e035a1bbdbb7f792671fb4bdb32030",
+  "description": "Actual saved Stage 5 chart; copied unchanged, not reconstructed from aggregate metrics."
+}

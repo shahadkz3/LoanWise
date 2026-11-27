@@ -1,0 +1,15 @@
+{
+  "NAME_CONTRACT_TYPE": "Cash loans",
+  "AMT_INCOME_TOTAL": 150000,
+  "AMT_CREDIT": 500000,
+  "AMT_ANNUITY": 25000,
+  "FLAG_OWN_CAR": "N",
+  "FLAG_OWN_REALTY": "Y",
+  "NAME_INCOME_TYPE": "Working",
+  "NAME_HOUSING_TYPE": "Rented apartment",
+  "DAYS_EMPLOYED": -1000,
+  "FLAG_MOBIL": 1,
+  "FLAG_EMP_PHONE": 0,
+  "FLAG_PHONE": 0,
+  "FLAG_EMAIL": 1
+}
