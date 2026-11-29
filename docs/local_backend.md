@@ -1,6 +1,16 @@
 # LoanWise local backend — Stage 6
 
-The local FastAPI backend is implemented and verified. It is **unauthenticated**: authentication is a later stage. Run it on `127.0.0.1` only; CORS is a browser-origin rule, not authentication or access control. No frontend, authentication system, AWS resource or deployment is included.
+Current local activation: **cleaned_v1** now supplies predictions, corresponding Saabas explanations and saved Model Performance results. Dashboard labels modified/cleaned populations; Data Quality retains original-source distinctions. Earlier original-active statements below are historical. See [local activation and rollback](local_activation.md) and [current local model card](active_model_card.md).
+
+Latest Data Quality update: the page/API separate modified-before-cleaning, cleaning results and the cleaned derivative using saved cleaning artifacts. Dashboard, predictions/explanations, splits and Model Performance remain the original-data benchmark; the current model was not trained on this derivative. See [Data Quality integration](data_quality_integration.md) for source paths, additive contract, counts and verification limits.
+
+Latest assessment update: the final button is **Predict repayment difficulties**. The result card now shows **Repayment difficulties predicted: Yes/No** and computed individual influences, with no numerical prediction details or metadata. Existing numeric API fields are preserved; explanations are additive and failure-safe. See [individual explanations](individual_explanations.md) for method/reference, limitations, contracts and checks. Earlier score-card descriptions below are historical.
+
+
+Stage 8 update: configurable Cognito authentication is prepared without deployment. The local demo remains explicitly unauthenticated on loopback. Public `/health` now reports only API availability; use protected `/model-info` for readiness. See [authentication setup](authentication.md) for configuration, production guards and verification limits.
+
+
+The local FastAPI backend is implemented and verified. Its default development mode is **unauthenticated**; optional Cognito mode is described in `authentication.md`. Run it on `127.0.0.1` only; CORS is a browser-origin rule, not authentication or access control. No AWS resource or deployment is included; Stage 6 verification below is historical.
 
 ## Exact commands from the project root
 
@@ -25,7 +35,7 @@ Dependencies were installed inside `.venv` from stable wheels only: FastAPI **0.
 
 | Route | Behavior |
 | --- | --- |
-| `GET /health` | API liveness is `api.available`; model readiness is separately `model.ready`, with a stable reason code if unavailable. Also explicitly states authentication is not implemented. |
+| `GET /health` | Minimal public API liveness: `api.available` only. Protected `/model-info` reports model readiness. |
 | `GET /model-info` | Frozen model name/content-based version, threshold, selected features, target definition, model-card limitations, provisional threshold and uncalibrated-score status. Can describe the frozen model even when its binary is unavailable. Missing essential documentation gives HTTP 503. |
 | `GET /feature-schema` | Unmodified authoritative schema plus explicit HTTP input policy. OpenAPI also exposes the generated 20-field request contract. Missing schema gives HTTP 503. |
 | `GET /model-performance` | Saved validation comparisons/threshold grid under `validation`, and saved final test metrics/dummy reference under `final_test`. No metric is recomputed by requests; partitions and populations are explicitly separated. |
@@ -68,7 +78,7 @@ The verified synthetic example returned `model_score` approximately **0.61675046
 
 The application deserializes the trusted saved pipeline **once per startup**, after checking its frozen file checksum, feature/schema contract, preprocessing hash and core package versions. Requests never call `fit`, load an applicant dataset, reload the model, or write model/split files. Only the full saved pipeline receives the original fields: the API does not independently pre-transform them.
 
-The model version combines frozen `selection_version` with the artifact SHA-256 prefix, so it identifies the saved content without retraining or modifying metadata. The frozen threshold remains **0.5**. A missing, corrupt or incompatible model keeps `/health` available with `model.ready=false`; a valid prediction request then returns **HTTP 503 `MODEL_UNAVAILABLE`**. There is no dummy prediction fallback. Invalid inputs still fail normal input validation.
+The model version combines frozen `selection_version` with the artifact SHA-256 prefix, so it identifies the saved content without retraining or modifying metadata. The frozen threshold remains **0.5**. A missing, corrupt or incompatible model keeps minimal `/health` available and `/model-info` reports unavailable; a valid prediction request then returns **HTTP 503 `MODEL_UNAVAILABLE`**. There is no dummy prediction fallback. Invalid inputs still fail normal input validation.
 
 Optional environment variables (absolute paths or project-root-relative paths):
 
@@ -83,7 +93,7 @@ Optional environment variables (absolute paths or project-root-relative paths):
 | `LOANWISE_FRONTEND_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` |
 | `LOANWISE_API_PORT` | `8000` |
 
-Path changes permit relocating the **same trusted frozen artifacts**, not replacing the model with unverified content. CORS origins are explicitly restricted to local HTTP origins in this stage. The launcher fixes the host to `127.0.0.1` and disables proxy-header trust. No credentials or authentication tokens are needed or claimed locally. Restart after changing configuration/artifacts; there is no request-time refresh/training/promotion route.
+Path changes permit relocating the **same trusted frozen artifacts**, not replacing the model with unverified content. Local mode restricts CORS to loopback origins; Cognito production configuration requires explicit HTTPS origins. The launcher fixes the host to `127.0.0.1` and disables proxy-header trust. No credentials or authentication tokens are needed or claimed locally. Restart after changing configuration/artifacts; there is no request-time refresh/training/promotion route.
 
 ## Verification performed
 

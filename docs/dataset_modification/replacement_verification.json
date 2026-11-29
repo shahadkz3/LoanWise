@@ -1,0 +1,24 @@
+{
+  "modified_sha256": "c0a2cf365bc723026ae529d2d8ebb5be433beaf5a0e357b2d4092fb2af746513",
+  "original_sha256": "52e96b895b1112e1c853f670e58372719c8441c5ed1c57ac2f7fad559d784f5f",
+  "rows": 308511,
+  "columns": 122,
+  "target_counts": {
+    "1": 24901,
+    "0": 283610
+  },
+  "missing_cells": 9190558,
+  "missing_columns": 69,
+  "source_received_filename": "application_train copy.csv",
+  "raw_path": "data/raw/application_train.csv",
+  "original_backup_path": "data/original/application_train.csv",
+  "moved_files_sha256": {
+    "loanwise-backend/scripts/create_quality_issues.py": "f330edd78dd90d484856b02e404de51717db668476a16e9f722a0de735215f7a",
+    "data/audit/quality_issues_manifest.csv": "06f99198da1137db88cb4f4e0de5aa0f43e5dca230bd4a31b4c8d27ded29df1f",
+    "docs/dataset_modification/quality_issues_summary.csv": "72b440113a1d48545c2354b4797691d0959f20370838d2250db01d19086b0356",
+    "docs/dataset_modification/quality_issues_summary.json": "370481d96c321b5532b8b226f29c3ea2822aa173482155177a8ebf2dc2f30111",
+    "docs/dataset_modification/README.txt": "f115d665cbdd9d2ce964234b53a1f243b96f9b4486d32652168552a1063f6aed"
+  },
+  "backup_verified_before_replacement": true,
+  "verification_scope": "CSV checksum, exact parsed dimensions/column order, TARGET counts and missing-value totals; no cleaning, analysis regeneration or modelling performed."
+}

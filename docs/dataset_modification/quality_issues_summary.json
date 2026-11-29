@@ -1,0 +1,156 @@
+{
+  "project_name": "LoanWise",
+  "dataset_filename": "application_train.csv",
+  "disclosure": "Real historical Home Credit data with artificially introduced quality issues for an academic cleaning demonstration.",
+  "seed": 42,
+  "original_rows": 307511,
+  "output_rows": 308511,
+  "columns": 122,
+  "original_rows_modified": 11000,
+  "original_cells_modified": 13000,
+  "exact_duplicate_excess": 1000,
+  "duplicate_id_excess": 1000,
+  "unique_application_ids": 307511,
+  "target_counts": {
+    "1": 24901,
+    "0": 283610
+  },
+  "additional_missing_cells_before_duplicates": 8000,
+  "original_missing_cells": 9152465,
+  "output_missing_cells_including_duplicates": 9190558,
+  "missing_columns": 69,
+  "source_archive_or_csv_sha256": "70eaac856e66f3aed4447ec2a238326a533188aa559adac555ce6b9d38369632",
+  "output_csv_sha256": "c0a2cf365bc723026ae529d2d8ebb5be433beaf5a0e357b2d4092fb2af746513",
+  "issues": [
+    {
+      "issue": "missing_scattered_numeric",
+      "rows": 2500,
+      "columns": [
+        "AMT_ANNUITY"
+      ],
+      "modified_cells": 2500,
+      "description": "Blank previously observed annuity cells at randomly selected rows."
+    },
+    {
+      "issue": "missing_scattered_category",
+      "rows": 1500,
+      "columns": [
+        "OCCUPATION_TYPE"
+      ],
+      "modified_cells": 1500,
+      "description": "Blank previously observed occupation labels at different random rows."
+    },
+    {
+      "issue": "missing_employment_block",
+      "rows": 1000,
+      "columns": [
+        "NAME_INCOME_TYPE",
+        "OCCUPATION_TYPE",
+        "ORGANIZATION_TYPE"
+      ],
+      "modified_cells": 3000,
+      "description": "Co-occurring blank cells across three related employment fields."
+    },
+    {
+      "issue": "missing_conditional_working",
+      "rows": 1000,
+      "columns": [
+        "AMT_ANNUITY"
+      ],
+      "modified_cells": 1000,
+      "description": "Additional blank annuity cells restricted to original Working income category."
+    },
+    {
+      "issue": "category_case_whitespace",
+      "rows": 1000,
+      "columns": [
+        "NAME_CONTRACT_TYPE"
+      ],
+      "modified_cells": 1000,
+      "description": "Contract categories with changed case and surrounding spaces."
+    },
+    {
+      "issue": "category_controlled_spelling",
+      "rows": 1000,
+      "columns": [
+        "NAME_INCOME_TYPE"
+      ],
+      "modified_cells": 1000,
+      "description": "Controlled alternative spellings; complete normalisation dictionary supplied."
+    },
+    {
+      "issue": "numeric_thousands_format",
+      "rows": 1000,
+      "columns": [
+        "AMT_CREDIT"
+      ],
+      "modified_cells": 1000,
+      "description": "Quoted thousands-separated credit amounts within the CSV."
+    },
+    {
+      "issue": "numeric_text_suffix",
+      "rows": 1000,
+      "columns": [
+        "AMT_INCOME_TOTAL"
+      ],
+      "modified_cells": 1000,
+      "description": "Numeric income recorded as text with a generic units suffix; no currency conversion."
+    },
+    {
+      "issue": "impossible_negative_credit",
+      "rows": 300,
+      "columns": [
+        "AMT_CREDIT"
+      ],
+      "modified_cells": 300,
+      "description": "Negative requested credit amounts."
+    },
+    {
+      "issue": "impossible_negative_car_age",
+      "rows": 300,
+      "columns": [
+        "OWN_CAR_AGE"
+      ],
+      "modified_cells": 300,
+      "description": "Negative car age values; distinct from legitimate relative-day signs."
+    },
+    {
+      "issue": "implausible_car_age",
+      "rows": 200,
+      "columns": [
+        "OWN_CAR_AGE"
+      ],
+      "modified_cells": 200,
+      "description": "Artificial extreme car-age value requiring a documented plausibility check."
+    },
+    {
+      "issue": "extreme_income",
+      "rows": 200,
+      "columns": [
+        "AMT_INCOME_TOTAL"
+      ],
+      "modified_cells": 200,
+      "description": "Artificial extreme income; investigate rather than assume all high incomes are invalid."
+    },
+    {
+      "issue": "exact_duplicate_appended",
+      "rows": 1000,
+      "columns": [
+        "*entire row*"
+      ],
+      "modified_cells": 0,
+      "description": "Append exact copies of 1,000 distinct unmodified original rows; retain their IDs and targets."
+    }
+  ],
+  "quality_assignments": "Each changed original row has exactly one issue type. Employment-block missingness changes three cells in that row. Duplicate copies come only from unchanged source rows.",
+  "category_corrections": {
+    "Workng": "Working",
+    "Commercial assoc.": "Commercial associate",
+    "State-servant": "State servant",
+    "Pensioners": "Pensioner",
+    "Studnt": "Student",
+    "Unemployd": "Unemployed",
+    "Business man": "Businessman",
+    "Maternity-leave": "Maternity leave"
+  }
+}

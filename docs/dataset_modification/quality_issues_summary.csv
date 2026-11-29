@@ -1,0 +1,14 @@
+issue,rows,columns,modified_cells,description
+missing_scattered_numeric,2500,AMT_ANNUITY,2500,Blank previously observed annuity cells at randomly selected rows.
+missing_scattered_category,1500,OCCUPATION_TYPE,1500,Blank previously observed occupation labels at different random rows.
+missing_employment_block,1000,NAME_INCOME_TYPE; OCCUPATION_TYPE; ORGANIZATION_TYPE,3000,Co-occurring blank cells across three related employment fields.
+missing_conditional_working,1000,AMT_ANNUITY,1000,Additional blank annuity cells restricted to original Working income category.
+category_case_whitespace,1000,NAME_CONTRACT_TYPE,1000,Contract categories with changed case and surrounding spaces.
+category_controlled_spelling,1000,NAME_INCOME_TYPE,1000,Controlled alternative spellings; complete normalisation dictionary supplied.
+numeric_thousands_format,1000,AMT_CREDIT,1000,Quoted thousands-separated credit amounts within the CSV.
+numeric_text_suffix,1000,AMT_INCOME_TOTAL,1000,Numeric income recorded as text with a generic units suffix; no currency conversion.
+impossible_negative_credit,300,AMT_CREDIT,300,Negative requested credit amounts.
+impossible_negative_car_age,300,OWN_CAR_AGE,300,Negative car age values; distinct from legitimate relative-day signs.
+implausible_car_age,200,OWN_CAR_AGE,200,Artificial extreme car-age value requiring a documented plausibility check.
+extreme_income,200,AMT_INCOME_TOTAL,200,Artificial extreme income; investigate rather than assume all high incomes are invalid.
+exact_duplicate_appended,1000,*entire row*,0,"Append exact copies of 1,000 distinct unmodified original rows; retain their IDs and targets."

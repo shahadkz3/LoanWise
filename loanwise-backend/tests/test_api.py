@@ -16,6 +16,8 @@ import joblib
 import numpy as np
 import pandas as pd
 from fastapi.testclient import TestClient
+from functools import partial
+TestClient = partial(TestClient, client=('127.0.0.1', 50000))
 
 from loanwise.api import create_app
 from loanwise.api_settings import Settings, ROOT
@@ -26,7 +28,7 @@ class ApiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.schema = json.loads((ROOT / 'docs/feature_schema.json').read_text())
         cls.demo = json.loads((ROOT / 'loanwise-backend/examples/demonstration_input.json').read_text())
-        cls.app = create_app()
+        cls.app = create_app(Settings(active_config_path=ROOT / 'config/original_model.json'))
         cls.context = TestClient(cls.app)
         cls.client = cls.context.__enter__()
         cls.direct = joblib.load(ROOT / 'models/random_forest.joblib')
@@ -43,8 +45,7 @@ class ApiTests(unittest.TestCase):
     def test_health_and_model_info(self):
         health = self.client.get('/health').json()
         self.assertTrue(health['api']['available'])
-        self.assertTrue(health['model']['ready'])
-        self.assertFalse(health['authentication']['implemented'])
+        self.assertEqual(health, {'api': {'available': True}})
         info = self.client.get('/model-info').json()
         self.assertEqual(info['name'], 'random_forest')
         self.assertEqual(info['threshold'], .5)
@@ -64,11 +65,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result['model_version'], self.client.get('/model-info').json()['model_version'])
         self.assertNotIn('feature_explanations', result)
 
-    def test_saved_preprocessing_applied_exactly_once(self):
+    def test_prediction_and_explanation_preprocess_original_inputs_independently(self):
         preprocessing = self.app.state.runtime.pipeline.named_steps['preprocessing']
         with patch.object(preprocessing, 'transform', wraps=preprocessing.transform) as transformed:
             self.assertEqual(self.client.post('/predict', json=self.demo).status_code, 200)
-        self.assertEqual(transformed.call_count, 1)
+        self.assertEqual(transformed.call_count, 2)
+        # Each path starts from the same original fields, never an encoded matrix.
+        first, second = [call.args[0] for call in transformed.call_args_list]
+        pd.testing.assert_frame_equal(first, second)
+        self.assertEqual(first.columns.tolist(), self.app.state.runtime.selection['features'])
 
     def test_valid_zeros_preserved(self):
         values = {**self.demo, 'AMT_INCOME_TOTAL': 0, 'AMT_CREDIT': 0,
@@ -185,10 +190,10 @@ class ApiTests(unittest.TestCase):
 class ApiUnavailableTests(unittest.TestCase):
     def test_unavailable_model_keeps_api_alive(self):
         with tempfile.TemporaryDirectory() as temporary:
-            settings = replace(Settings(), model_path=Path(temporary) / 'missing.joblib')
+            settings = replace(Settings(active_config_path=ROOT / 'config/original_model.json'), model_path=Path(temporary) / 'missing.joblib')
             with TestClient(create_app(settings)) as client:
                 self.assertTrue(client.get('/health').json()['api']['available'])
-                self.assertFalse(client.get('/health').json()['model']['ready'])
+                self.assertEqual(client.get('/model-info').json()['status'], 'unavailable')
                 response = client.post('/predict', json={'NAME_CONTRACT_TYPE': 'Cash loans', 'AMT_INCOME_TOTAL': 0, 'AMT_CREDIT': 0})
                 self.assertEqual(response.status_code, 503)
                 self.assertEqual(response.json()['detail']['code'], 'MODEL_UNAVAILABLE')
@@ -198,14 +203,14 @@ class ApiUnavailableTests(unittest.TestCase):
             artifact = Path(temporary) / 'corrupt.joblib'
             artifact.write_bytes(b'not a trusted model')
             with patch('joblib.load', side_effect=AssertionError('Must verify checksum first')) as loaded:
-                with TestClient(create_app(replace(Settings(), model_path=artifact))) as client:
-                    self.assertFalse(client.get('/health').json()['model']['ready'])
+                with TestClient(create_app(replace(Settings(active_config_path=ROOT / 'config/original_model.json'), model_path=artifact))) as client:
+                    self.assertEqual(client.get('/model-info').json()['status'], 'unavailable')
             loaded.assert_not_called()
 
     def test_missing_reports_return_unavailable_without_fallback(self):
         with tempfile.TemporaryDirectory() as temporary:
-            with TestClient(create_app(replace(Settings(), reports_dir=Path(temporary)))) as client:
-                self.assertTrue(client.get('/health').json()['model']['ready'])
+            with TestClient(create_app(replace(Settings(active_config_path=ROOT / 'config/original_model.json'), reports_dir=Path(temporary)))) as client:
+                self.assertEqual(client.get('/model-info').json()['status'], 'ready')
                 for route in ['/model-performance', '/data-quality', '/dashboard']:
                     response = client.get(route)
                     self.assertEqual(response.status_code, 503)
@@ -213,7 +218,7 @@ class ApiUnavailableTests(unittest.TestCase):
 
     def test_model_is_loaded_once_per_lifespan(self):
         with patch('joblib.load', wraps=joblib.load) as loaded:
-            with TestClient(create_app()) as client:
+            with TestClient(create_app(Settings(active_config_path=ROOT / 'config/original_model.json'))) as client:
                 for _ in range(2):
                     self.assertEqual(client.get('/health').status_code, 200)
                     self.assertEqual(client.post('/predict', json={'NAME_CONTRACT_TYPE': 'Cash loans', 'AMT_INCOME_TOTAL': 0, 'AMT_CREDIT': 0}).status_code, 200)
@@ -224,10 +229,10 @@ class ApiUnavailableTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             try:
                 os.chdir(temporary)
-                settings = Settings()
+                settings = Settings(active_config_path=ROOT / 'config/original_model.json')
                 self.assertEqual(settings.model_path, ROOT / 'models/random_forest.joblib')
                 with TestClient(create_app(settings)) as client:
-                    self.assertTrue(client.get('/health').json()['model']['ready'])
+                    self.assertEqual(client.get('/model-info').json()['status'], 'ready')
             finally:
                 os.chdir(previous)
 

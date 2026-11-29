@@ -1,5 +1,84 @@
 # LoanWise local frontend — Stage 7
 
+Current local activation: **cleaned_v1** now supplies predictions, corresponding Saabas explanations and saved Model Performance results. Dashboard labels modified/cleaned populations; Data Quality retains original-source distinctions. Earlier original-active statements below are historical. See [local activation and rollback](local_activation.md) and [current local model card](active_model_card.md).
+
+Latest Data Quality update: the page/API separate modified-before-cleaning, cleaning results and the cleaned derivative using saved cleaning artifacts. Dashboard, predictions/explanations, splits and Model Performance remain the original-data benchmark; the current model was not trained on this derivative. See [Data Quality integration](data_quality_integration.md) for source paths, additive contract, counts and verification limits.
+
+Live explanation troubleshooting: backend Python changes require restarting the existing local API process. An older running process can return a valid prediction without the new explanation field. Use `npm --prefix loanwise-frontend run verify:live-explanations` to check the services already on ports 8000/5173. Reload/re-submit the demo after a restart to replace a cached result. Unavailable/empty explanations use only “Model prediction only; actual repayment outcomes may differ.” See the incident record in [individual explanations](individual_explanations.md#live-stale-backend-incident-and-fix--28-november-2026).
+
+
+Latest assessment update: the final button is **Predict repayment difficulties**. The result card now shows **Repayment difficulties predicted: Yes/No** and computed individual influences, with no numerical prediction details or metadata. Existing numeric API fields are preserved; explanations are additive and failure-safe. See [individual explanations](individual_explanations.md) for method/reference, limitations, contracts and checks. Earlier score-card descriptions below are historical.
+
+
+## Reference-led visual redesign — current interface
+
+The existing frontend now follows all six PNGs in `design-references/` using shared navy/teal design tokens, a geometric LoanWise wordmark, reusable icons/cards and code-native SVG illustrations. No screenshot is used as an interactive page or background. Existing backend/API, raw/processed data, frozen feature schema, models, evaluation artifacts, threshold, AWS infrastructure and unrelated working-tree changes are preserved.
+
+| Route | Access and behavior |
+| --- | --- |
+| `/` | Public welcoming homepage, navigation, hero illustration, linked feature cards and three-step workflow explanation. Loads without API requests, even when the backend is unavailable or workspace authentication is unconfigured. |
+| `/dashboard` | Protected workspace: actual historical KPIs, observed-outcome donut, source-column summary and real page links. Predictor count comes from model information, never the mockup. |
+| `/data-quality` | Protected workspace: original dimensions/missingness/duplicates, prepared-data checklist, sentinel treatment and searchable preparation summary. Full searchable/filterable missing-values and partition tables remain accessible in expanders. |
+| `/assessment` | Protected workspace: three-step assessment, all 20 unchanged predictors, synthetic demo loader, per-step validation and real POST `/predict`. Values stay in shared React state when moving Back/Continue. |
+| `/model-performance` | Protected workspace: actual validation comparison, separate frozen final-test cards and review workload. Section links jump between validation/test; expandable detailed results retain every prior metric, confusion matrix and original provenance-checked precision–recall image. |
+| `/about` | Protected workspace: business problem, decorative data/model/review SVG, real dataset/model facts, technology badges, working links and expandable documented methodology/limitations. |
+| `/auth/callback` | Existing Cognito callback, still behind the authentication lifecycle. Router navigation now completes the callback because the public/protected route boundary moved above the gate. No token-verification or session-storage policy was changed. |
+
+Every workspace page uses the same navigation labels: Dashboard, Data Quality, Applicant Assessment, Model Performance, About. The homepage does not mount the workspace/health loader. In production, making `/` public does **not** enable the development bypass on workspace routes. Cognito bearer handling, expiry, state/nonce/PKCE, sign-in and logout remain as documented in [authentication.md](authentication.md). Real AWS sign-in remains unverified.
+
+### Start from the project root
+
+For the public homepage alone:
+
+```sh
+VITE_AUTH_MODE=local-development npm --prefix loanwise-frontend run dev
+```
+
+Open **http://127.0.0.1:5173/**. To use actual workspace data and predictions, start the unchanged local backend in another terminal:
+
+```sh
+LOANWISE_ENV=development LOANWISE_AUTH_MODE=local-development .venv/bin/python loanwise-backend/scripts/run_api.py
+```
+
+The frontend defaults to `http://127.0.0.1:8000`; use `VITE_API_BASE_URL` for another loopback backend. Both development listeners remain on `127.0.0.1`. No new dependencies were needed for this redesign. Authentication examples contain placeholders and must not be copied unchanged into active `.env` files. Production builds require configured Cognito for workspace access; use the development server for the local unauthenticated demo.
+
+### Assessment mapping and state
+
+1. Loan & income: the five original contract/income/credit/annuity/goods-price fields.
+2. Employment & assets: four employment fields and four housing/ownership/car-age fields.
+3. Application history: five contact/phone-change fields and two registration/document-relative-day fields.
+
+Only the current step is visible/enabled. Back/Continue retains the shared value object; Continue validates current-step fields, and final submission validates all 20. API field errors return the form to the relevant step. Demo loading and Clear restart at step 1. Valid zeros, optional blanks-to-null, original units, required status, unverified definitions and Technical details are preserved. Inputs/results are not written to browser storage or URLs. There are no individual feature explanations or automatic lending decisions.
+
+### Verification and remaining visual review
+
+Passed on the redesigned code: TypeScript, production build, existing OIDC fixtures, five-page actual-API React rendering and HTTP/CORS/422 integration, and new redesign contracts. New checks cover public-root rendering with fetch deliberately disabled; production public-root/protected-workspace separation; all 20 fields occurring once across three steps; current-step validation/error routing; unchanged zero/null payloads and no mutation while revisiting step validation. These are **SSR/contract checks, not browser clicks**.
+
+The unchanged synthetic example returned **0.6168** displayed score (approximately 0.6167504675), threshold **0.50**, review flag **Yes**. The original saved curve remains byte-identical. Temporary integration servers on loopback ports 5189/8022 were stopped; existing servers were preserved.
+
+```sh
+npm --prefix loanwise-frontend run typecheck
+npm --prefix loanwise-frontend run build
+npm --prefix loanwise-frontend run verify:auth
+# With the backend and frontend running, using their actual URLs:
+npm --prefix loanwise-frontend run verify:integration
+npm --prefix loanwise-frontend run verify:redesign
+```
+
+`verify:redesign` and `verify:integration` require the backend for their data/contract portions; the public-home test deliberately disconnects fetch separately. Alternate local ports need matching `VITE_API_BASE_URL`, `FRONTEND_URL` and backend `LOANWISE_FRONTEND_ORIGINS`.
+
+**Visual matching awaits manual review.** No browser-control tool or installed browser-test dependency is available. All six references were viewed, but no rendered screenshots, measured scroll widths or browser interaction/accessibility checks were performed. CSS includes desktop cards/sidebar, collapsed navigation below 1000px, a single-column assessment/result layout below 800px, and one-column form fields below 600px. Manually compare at 1440px, 768px and 390px, including menu/keyboard/focus, Back/Continue state, all 20 fields, details expanders, errors, result scrolling and backend-down behavior.
+
+Intentional differences from mockups: the dashboard does not invent the unexposed “135 model inputs” figure; API liveness is labelled “API connected,” not unverified model readiness; unknown units remain explicit; no individual prediction explanations or deployment certifications are claimed. Illustrations are recreated SVGs and fonts use a local system stack, so artwork/font metrics and exact spacing may differ until screenshot review. Detailed tables/charts are retained below the simplified summaries.
+
+Changed implementation: `App.tsx`, callback router handling in `AuthGate.tsx`, shared `components.tsx`/`design.tsx`/`styles.css`, the six page components, `page-loaders.ts`, `assessment-steps.ts`, SSR verification entry and frontend check scripts. Package manifest adds only a verification command; existing dependency pins/lockfile remain unchanged. Earlier Stage 7/polish notes below are historical evidence, not screenshot verification of this redesign.
+
+## Earlier local frontend setup and verification
+
+
+Stage 8 update: configurable Cognito authentication is prepared without deployment. The local demo remains explicitly unauthenticated on loopback. Public `/health` now reports only API availability; use protected `/model-info` for readiness. See [authentication setup](authentication.md) for configuration, production guards and verification limits.
+
+
 Implemented a local React + TypeScript + Vite workspace in `loanwise-frontend/`. It uses the existing Stage 6 API directly, without changing backend code, the feature schema, model behavior, raw data, saved splits or model binaries. There is no login, authentication, deployment or AWS integration.
 
 ## Exact startup commands
@@ -24,7 +103,7 @@ Dependencies are already installed. For a fresh checkout, install the exact lock
 npm --prefix loanwise-frontend ci
 ```
 
-- Frontend: **http://127.0.0.1:5173/** (redirects to Dashboard).
+- Frontend: **http://127.0.0.1:5173/** (public homepage; no backend required).
 - Dashboard: `http://127.0.0.1:5173/dashboard`
 - Data Quality: `http://127.0.0.1:5173/data-quality`
 - Applicant Assessment: `http://127.0.0.1:5173/assessment`
@@ -94,7 +173,7 @@ Main files:
 - `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.env.example` and frontend `.gitignore`.
 - `src/App.tsx`, `main.tsx`, `styles.css`: navigation, local status, page shell and responsive styles.
 - `src/api.ts`, `types.ts`, `components.tsx`, `form.ts`: actual API types/client, request states, shared UI and schema-to-payload validation.
-- `src/pages/`: five page components.
+- `src/pages/`: public homepage plus five workspace page components.
 - `src/data/demo.json`, `saved-chart.json` and `src/assets/test-precision-recall.png`: labelled synthetic inputs and aggregate chart provenance.
 - `scripts/verify-integration.mjs`, `src/integration-render.tsx`: actual-API React rendering, form contract and HTTP integration checks. The verification entry is not imported into the browser bundle.
 - Generated `node_modules/`, `dist/`, `.verification/`, local environment files and helper runtime files are ignored. No backend Python source was edited.
@@ -134,7 +213,7 @@ npm --prefix loanwise-frontend run build
 npm --prefix loanwise-frontend run preview
 ```
 
-Preview remains `http://127.0.0.1:5173/` and still needs the local backend. Stop after Stage 7; authentication, public deployment and AWS resources remain unimplemented.
+Preview serves at `http://127.0.0.1:5173/`, but production authentication guards block the local unauthenticated mode. Use `npm run dev` for the local demo. Stage 8 authentication preparation is documented separately; public deployment and AWS resources remain unimplemented. A production build now requires Cognito configuration and cannot run the unauthenticated demo.
 
 ## Readability polish
 

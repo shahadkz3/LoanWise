@@ -1,0 +1,208 @@
+{
+  "version": "cleaned_v1",
+  "evaluation_label": "Evaluation on the previously used test partition.",
+  "fresh_independent_holdout": false,
+  "selection_frozen_at": "2026-11-29T09:53:26.546298+04:00",
+  "evaluation_started_at": "2026-11-29T09:53:26.546950+04:00",
+  "selection_sha256": "aef66b10ce5d16d8cd28e94eaf62ac3adec96d1fb89472ee56ed1a93c0f5b8e9",
+  "model": "random_forest",
+  "threshold": 0.5,
+  "artifact_sha256": "d9ec60fa3168dc6ec0c626563d30b85c5d5d80466b852614b3a704c9a6be2ea6",
+  "dataset": {
+    "path": "data/processed/application_train_cleaned.csv",
+    "sha256": "470154e05f541c9b258dc30210e3cbcc145fefe7311ce2b58f6261ca07a69d23",
+    "rows": 307511,
+    "columns": 123,
+    "cleaning_rules": "modified_cleaning_v1",
+    "cleaning_run": "20261129T092549_a909a8d5",
+    "disclosure": "Additional data-quality issues were deliberately introduced for an academic cleaning demonstration."
+  },
+  "test_membership": {
+    "path": "data/processed/test_ids.csv",
+    "sha256": "41f8addfe7b31fafef28f9570d7dd1ad54997ac0f2cd4d4bd8b2585687f6d765",
+    "rows": 46127
+  },
+  "test": {
+    "threshold": 0.5,
+    "average_precision": 0.14267435005117055,
+    "roc_auc": 0.6564020521925154,
+    "precision": 0.12858818445583062,
+    "precision_defined": true,
+    "recall": 0.5593447905477981,
+    "f1": 0.20910505445966973,
+    "tn": 28287,
+    "fp": 14116,
+    "fn": 1641,
+    "tp": 2083,
+    "flagged_count": 16199,
+    "flagged_percentage": 35.11826045483123,
+    "positive_count": 3724,
+    "sample_count": 46127,
+    "target_prevalence": 0.08073362672621241,
+    "target_prevalence_percentage": 8.073362672621242,
+    "negative_count": 42403,
+    "confusion_matrix": {
+      "layout": "rows actual TARGET [0,1], columns review flag [0,1]",
+      "matrix": [
+        [
+          28287,
+          14116
+        ],
+        [
+          1641,
+          2083
+        ]
+      ],
+      "TN": 28287,
+      "FP": 14116,
+      "FN": 1641,
+      "TP": 2083
+    }
+  },
+  "corresponding_validation": {
+    "threshold": 0.5,
+    "average_precision": 0.15122497196318266,
+    "roc_auc": 0.6636272651148221,
+    "precision": 0.13029951808698834,
+    "precision_defined": true,
+    "recall": 0.5735767991407089,
+    "f1": 0.2123577074116419,
+    "tn": 28146,
+    "fp": 14257,
+    "fn": 1588,
+    "tp": 2136,
+    "flagged_count": 16393,
+    "flagged_percentage": 35.53883842435016,
+    "positive_count": 3724,
+    "sample_count": 46127,
+    "target_prevalence_percentage": 8.073362672621242
+  },
+  "original_test_benchmark": {
+    "dataset_version": "Original historical benchmark, before deliberate modification and cleaning.",
+    "dataset_sha256": "52e96b895b1112e1c853f670e58372719c8441c5ed1c57ac2f7fad559d784f5f",
+    "artifact_sha256": "b17ce199cb166d875815e40fd2f2e44168e035a1bbdbb7f792671fb4bdb32030",
+    "metrics": {
+      "threshold": 0.5,
+      "average_precision": 0.14369910878980213,
+      "roc_auc": 0.6555715948446488,
+      "precision": 0.1283587621224288,
+      "precision_defined": true,
+      "recall": 0.5580021482277121,
+      "f1": 0.20870787927484558,
+      "tn": 28292,
+      "fp": 14111,
+      "fn": 1646,
+      "tp": 2078,
+      "flagged_count": 16189,
+      "flagged_percentage": 35.0965811780519,
+      "positive_count": 3724,
+      "sample_count": 46127,
+      "target_prevalence": 0.08073362672621241,
+      "target_prevalence_percentage": 8.073362672621242,
+      "negative_count": 42403,
+      "confusion_matrix": {
+        "layout": "rows actual TARGET [0,1], columns review flag [0,1]",
+        "matrix": [
+          [
+            28292,
+            14111
+          ],
+          [
+            1646,
+            2078
+          ]
+        ],
+        "TN": 28292,
+        "FP": 14111,
+        "FN": 1646,
+        "TP": 2078
+      }
+    },
+    "source_sha256": "d166003997c832ddc0432e644342cc6db7426fc4f12aa7f737a754aa861f8291"
+  },
+  "comparisons": {
+    "test_minus_cleaned_validation": {
+      "average_precision": -0.008550621912012113,
+      "roc_auc": -0.007225212922306712,
+      "precision": -0.0017113336311577187,
+      "recall": -0.01423200859291085,
+      "f1": -0.0032526529519721625,
+      "flagged_percentage": -0.42057796951893067,
+      "tn": 141,
+      "fp": -141,
+      "fn": 53,
+      "tp": -53,
+      "flagged_count": -194
+    },
+    "cleaned_test_minus_original_test": {
+      "average_precision": -0.001024758738631587,
+      "roc_auc": 0.0008304573478665755,
+      "precision": 0.00022942233340181306,
+      "recall": 0.0013426423200859627,
+      "f1": 0.0003971751848241556,
+      "flagged_percentage": 0.02167927677933079,
+      "tn": -5,
+      "fp": 5,
+      "fn": -5,
+      "tp": 5,
+      "flagged_count": 10
+    }
+  },
+  "dummy_training_prior_reference": {
+    "training_prior": 0.08072675917624049,
+    "test": {
+      "threshold": 0.5,
+      "average_precision": 0.08073362672621241,
+      "roc_auc": 0.5,
+      "precision": 0.0,
+      "precision_defined": false,
+      "recall": 0.0,
+      "f1": 0.0,
+      "tn": 42403,
+      "fp": 0,
+      "fn": 3724,
+      "tp": 0,
+      "flagged_count": 0,
+      "flagged_percentage": 0.0,
+      "positive_count": 3724,
+      "sample_count": 46127,
+      "target_prevalence": 0.08073362672621241,
+      "target_prevalence_percentage": 8.073362672621242,
+      "negative_count": 42403,
+      "confusion_matrix": {
+        "layout": "rows actual TARGET [0,1], columns review flag [0,1]",
+        "matrix": [
+          [
+            42403,
+            0
+          ],
+          [
+            3724,
+            0
+          ]
+        ],
+        "TN": 42403,
+        "FP": 0,
+        "FN": 3724,
+        "TP": 0
+      }
+    },
+    "method": "Constant prior from saved training class counts, not fitted on test."
+  },
+  "software_conventions": {
+    "undefined_precision": "Numerical precision=0 with precision_defined=false follows zero_division=0. Human-readable reports label this Undefined (no review flags).",
+    "f1": "Zero when there are positive outcomes but no positive predictions."
+  },
+  "warnings": [],
+  "verification": {
+    "frozen_before_this_evaluation_test_access": true,
+    "metrics_independently_verified_from_predictions": true,
+    "reload_scores_match_1e_12": true,
+    "fitted_state_unchanged": true,
+    "stored_indicator_preserved_once": true,
+    "no_retraining_tuning_recalibration_or_threshold_change": true
+  },
+  "applicant_level_outputs_saved": false,
+  "activated": false,
+  "calibrated_probability": false
+}

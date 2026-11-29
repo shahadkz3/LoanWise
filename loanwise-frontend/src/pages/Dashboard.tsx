@@ -1,47 +1,34 @@
 import { Link } from 'react-router-dom'
-import { AssessmentLink, Card, Denominator, Empty, Heading, Notice, SourceNote, StatCard, TechnicalDetails, number, percent } from '../components'
-import type { DashboardData, Envelope } from '../types'
-
-export function Dashboard({ report }: { report: Envelope<DashboardData> }) {
+import { Card, Empty, Heading, SourceNote, StatCard, TechnicalDetails, number, percent } from '../components'
+import { QuickLink } from '../design'
+import type { DashboardData, Envelope, ModelInfo } from '../types'
+export function Dashboard({ report, model }: { report: Envelope<DashboardData>; model?: ModelInfo }) {
   const data = report.data, stats = data.statistics
   const difficulty = data.target_distribution.find(row => row.target_value === 1)
-  const total = stats.row_count, columns = stats.column_count
+  const versions=data.dataset_versions
+  if (versions) {
+    const cleaned=versions.cleaned,raw=versions.modified_raw
+    const difficulties=cleaned.target_distribution.find(row=>row.target_value===1)
+    return <>
+      <Heading eyebrow="Modified and cleaned historical data" title="Dataset overview">The active saved model uses the cleaned-data workflow.</Heading>
+      <div className="stat-grid four"><StatCard icon="layers" title="Modified raw rows" value={number(raw.rows)} detail="Includes appended exact duplicate copies" /><StatCard icon="data" title="Cleaned unique applications" value={number(cleaned.rows)} detail="After exact duplicate removal" /><StatCard icon="settings" title="Original predictors" value={model ? number(model.selected_features.length) : 'Unavailable'} detail="Same original form fields" /><StatCard icon="grid" title="Engineered employment indicator" value={number(cleaned.employment_indicators)} detail="Separate from the original predictors" /></div>
+      <div className="grid dashboard-panels"><Card title="Cleaned-data repayment outcomes" subtitle={`${number(cleaned.rows)} unique applications`}>
+        <div className="outcome-visual"><div className="donut" role="img" aria-label={`${difficulties ? percent(difficulties.percentage) : 'Unavailable'} observed difficulties in cleaned unique applications`} style={{background:difficulties?`conic-gradient(var(--teal) 0% ${difficulties.percentage}%, var(--navy-soft) ${difficulties.percentage}% 100%)`:'var(--line)'}}><div /></div><div className="legend">{cleaned.target_distribution.map(row=><div className="legend-row" key={row.target_value}><span className={`legend-swatch ${row.target_value===1?'teal':'navy'}`} /><span>{row.target_value===1?'Repayment difficulties':'Otherwise under the definition'} · <strong>{percent(row.percentage)}</strong><small>{number(row.count)} unique applications</small></span></div>)}</div></div>
+        <SourceNote>TARGET=1 means repayment difficulties under the original historical definition; TARGET=0 means otherwise. Observed outcomes are not predictions. Denominator: {number(cleaned.rows)} cleaned unique applications.</SourceNote>
+      </Card><Card title="Missingness by dataset version"><div className="table-scroll" tabIndex={0}><table><thead><tr><th>Population</th><th>Missing cells</th><th>Affected columns</th></tr></thead><tbody><tr><th>Modified raw · {number(raw.rows)} rows</th><td>{number(raw.missing_cells)}</td><td>{number(raw.columns_with_missing_values)} / {number(raw.original_columns)}</td></tr><tr><th>Cleaned · {number(cleaned.rows)} unique applications</th><td>{number(cleaned.missing_cells)}</td><td>{number(cleaned.columns_with_missing_values)} / {number(cleaned.original_columns+cleaned.employment_indicators)}</td></tr></tbody></table></div><SourceNote>Cleaned columns include {number(cleaned.original_columns)} original columns and {number(cleaned.employment_indicators)} derived indicator. Imputation is learned on training data only.</SourceNote><TechnicalDetails><p>{raw.population}</p><p>{cleaned.population}</p><p>Modified-raw target counts include duplicate copies and use a separate denominator:</p><ul>{raw.target_distribution.map(row=><li key={row.target_value}>TARGET={row.target_value}: {number(row.count)} / {number(raw.rows)} ({percent(row.percentage)}).</li>)}</ul><p>Active model: {data.active_model_version}.</p></TechnicalDetails></Card></div>
+      <div className="quick-grid"><QuickLink to="/data-quality" icon="data" title="Inspect data quality">Compare original, modified and cleaned findings.</QuickLink><QuickLink to="/assessment" icon="person" title="Try a demo assessment">Synthetic inputs; real API prediction and explanation.</QuickLink><QuickLink to="/model-performance" icon="chart" title="Compare models">Saved cleaned_v1 validation and reused-test evidence.</QuickLink></div>
+      <p className="page-context">{data.disclosure} Historical data · Academic review support.</p>
+    </>
+  }
   return <>
-    <Heading eyebrow="Research workspace" title="Dataset overview" action={<AssessmentLink />}>Application totals and observed repayment outcomes.</Heading>
-    <Notice><strong>Historical Home Credit data.</strong> All labelled applications, not a live loan book.</Notice>
-    <div className="stat-grid four">
-      <StatCard title="Labelled applications" value={number(total.value)} detail="All source applications" />
-      <StatCard title="Observed repayment difficulties" value={difficulty ? percent(difficulty.percentage.value) : 'Unavailable'} detail={`Out of ${number(total.value)} labelled applications`} accent />
-      <StatCard title="Original columns" value={number(columns.value)} detail="Includes the identifier and target" />
-      <StatCard title="Columns with missing values" value={number(stats.columns_with_missing_values.value)} detail={`Out of ${number(columns.value)} original columns`} />
-    </div>
-    <div className="grid two dashboard-charts">
-      <Card title="Observed repayment outcomes" subtitle="Share of all labelled applications">
-        {data.target_distribution.length === 0 ? <Empty>No target distribution was returned by the API.</Empty> : <>
-          <div className="outcome-visual">
-            <div className="donut" role="img" aria-label={`Repayment difficulties observed in ${difficulty ? percent(difficulty.percentage.value) : 'an unavailable proportion'} of all source rows`} style={{ background: difficulty ? `conic-gradient(var(--teal) 0% ${difficulty.percentage.value}%, var(--navy-soft) ${difficulty.percentage.value}% 100%)` : 'var(--line)' }}>
-              <div><strong>{difficulty ? percent(difficulty.percentage.value) : '—'}</strong><span>Difficulties observed</span></div>
-            </div>
-            <div className="legend">{data.target_distribution.map(row => <div className="legend-row" key={row.target_value}>
-              <span className={`legend-swatch ${row.target_value === 1 ? 'teal' : 'navy'}`} />
-              <div><strong>{row.target_value === 1 ? 'Repayment difficulties' : 'Otherwise under the definition'}</strong><span>{number(row.count.value)} applications</span></div><b>{percent(row.percentage.value)}</b>
-            </div>)}</div>
-          </div>
-          <SourceNote><Denominator stat={total} /></SourceNote>
-        </>}
-      </Card>
-      <Card title="What is in the dataset?" subtitle="Inferred column types · all original columns">
-        <div className="bar-chart">{[['numeric_columns', 'Numerical columns'], ['text_columns', 'Text columns']].map(([key, label]) => {
-          const stat = stats[key]
-          return <div className="bar-row" key={key}><div><span>{label}</span><strong>{number(stat.value)}</strong></div><div className="bar-track"><span style={{ width: `${stat.value / stat.denominator.value * 100}%` }} /></div></div>
-        })}</div>
-        <SourceNote><Denominator stat={columns} /></SourceNote>
-        <Link className="text-link" to="/data-quality">Explore the data-quality findings</Link>
-      </Card>
-    </div>
-    <Card title="What the outcomes mean" className="target-explainer">
-      <div className="grid two"><div><h3>Repayment difficulties</h3><p>The application met the dataset's original difficulty criteria. Exact late-payment cutoffs are not disclosed.</p></div><div><h3>Otherwise under the definition</h3><p>The difficulty criteria were not met. This is not a guarantee of future repayment.</p></div></div>
-      <TechnicalDetails><p>{data.population}</p><p>{data.target_definition}</p><p>Column types are inferred source types, not the selected model predictors. These outcomes are observed labels, not model scores.</p><SourceNote generated={report.generated_at}>{data.source}. {data.interpretation}</SourceNote></TechnicalDetails>
-    </Card>
+    <Heading eyebrow="Historical Home Credit data" title="Dataset overview">Explore historical Home Credit applications.</Heading>
+    <div className="stat-grid four"><StatCard icon="layers" title="Applications" value={number(stats.row_count.value)} detail="All labelled source rows" /><StatCard icon="alert" title="Repayment difficulties" value={difficulty ? percent(difficulty.percentage.value) : 'Unavailable'} detail="Observed share of all source rows" /><StatCard icon="settings" title="Selected predictors" value={model ? number(model.selected_features.length) : 'Unavailable'} detail="Original model input fields" /><StatCard icon="grid" title="Columns with missing values" value={number(stats.columns_with_missing_values.value)} detail={`Of ${number(stats.column_count.value)} original columns`} /></div>
+    <div className="grid dashboard-panels"><Card title="Repayment outcomes">
+      {!data.target_distribution.length ? <Empty>No observed outcomes returned by the API.</Empty> : <div className="outcome-visual"><div className="donut" role="img" aria-label={`${difficulty ? percent(difficulty.percentage.value) : 'Unavailable'} observed repayment difficulties across all source applications`} style={{ background: difficulty ? `conic-gradient(var(--teal) 0% ${difficulty.percentage.value}%, var(--navy-soft) ${difficulty.percentage.value}% 100%)` : 'var(--line)' }}><div /></div><div className="legend">{[...data.target_distribution].sort((a,b) => a.target_value-b.target_value).map(row => <div className="legend-row" key={row.target_value}><span className={`legend-swatch ${row.target_value===1?'teal':'navy'}`} /><span>{row.target_value===1?'Repayment difficulties':'Otherwise under the definition'} · <strong>{percent(row.percentage.value)}</strong><small>{number(row.count.value)} applications</small></span></div>)}</div></div>}
+      <SourceNote>Observed historical outcomes, not model scores. “Otherwise” is not a guarantee of repayment.</SourceNote>
+      <TechnicalDetails><p>{data.target_definition}</p><p>TARGET = 1 means repayment difficulties under the original definition; TARGET = 0 means otherwise. No flag or historical outcome guarantees future repayment.</p><p>{data.population}</p><SourceNote generated={report.generated_at}>Denominator: {number(stats.row_count.value)} source applications. {data.interpretation}</SourceNote></TechnicalDetails>
+    </Card><Card title="From data to assessment"><dl className="overview-rows"><div><dt>Original columns</dt><dd>{number(stats.column_count.value)}</dd></div><div><dt>Selected predictors</dt><dd>{model ? number(model.selected_features.length) : 'Unavailable'}</dd></div><div><dt>Numerical source columns</dt><dd>{number(stats.numeric_columns.value)}</dd></div><div><dt>Text source columns</dt><dd>{number(stats.text_columns.value)}</dd></div></dl><SourceNote>Source types describe all {number(stats.column_count.value)} original columns, including identifier and target.</SourceNote></Card></div>
+    <div className="quick-grid"><QuickLink to="/data-quality" icon="data" title="Inspect data quality">Check completeness and missing values.</QuickLink><QuickLink to="/assessment" icon="person" title="Try a demo assessment">Use a clearly labelled synthetic application.</QuickLink><QuickLink to="/model-performance" icon="chart" title="Compare models">Review validation and final test results.</QuickLink></div>
+    <p className="page-context">Historical dataset · Academic prototype · <Link to="/about">About the dataset and limitations</Link></p>
   </>
 }

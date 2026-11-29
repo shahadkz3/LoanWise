@@ -1,0 +1,30 @@
+{
+  "version": "original",
+  "paths": {
+    "model_path": "models/random_forest.joblib",
+    "selection_path": "models/final_selection.json",
+    "metadata_path": "models/model_metadata.json",
+    "schema_path": "docs/feature_schema.json",
+    "model_card_path": "docs/model_card.md"
+  },
+  "sha256": {
+    "model_path": "b17ce199cb166d875815e40fd2f2e44168e035a1bbdbb7f792671fb4bdb32030",
+    "selection_path": "8724f86cfa4b19b1fcdb5dafb2e1a0d3534badd86be6a985545537619e50ae57",
+    "metadata_path": "e26ea3322573ede550a9e10c61d097736c57bd15b9c5054e0a5380cdf0f03cc7",
+    "schema_path": "fa69ce8d47e862b3571e84f27057f3a64796037b1c3ccbc1de1de4ca1ffbffae",
+    "model_card_path": "616c34e1fee8d91ca6f6fdd0570db310568403612462ecac460932bfc7119c4d"
+  },
+  "reports": {
+    "model_comparison.csv": "fe4ca958c6e56e83b43bc86a1607899efe44b540ee209e68474887ce775940e0",
+    "threshold_comparison.csv": "340e4e1f90e702d8501eb9413bc3378e1ecfc12edee14ea854e56b3d2ef937a9",
+    "final_test_metrics.json": "d166003997c832ddc0432e644342cc6db7426fc4f12aa7f737a754aa861f8291"
+  },
+  "original_benchmark_sha256": "52e96b895b1112e1c853f670e58372719c8441c5ed1c57ac2f7fad559d784f5f",
+  "explanation": {
+    "method": "saabas_tree_path",
+    "reference": "saved_training_weighted_tree_roots",
+    "minimum_influence": 0.005,
+    "mapping": "fitted_branches_to_original_fields"
+  },
+  "threshold": 0.5
+}

@@ -1,6 +1,6 @@
 # LoanWise architecture
 
-Status: Stages 1–7 include the local FastAPI backend and React/TypeScript/Vite frontend, 27 November 2026. See `docs/local_backend.md` and `docs/local_frontend.md` for exact commands/contracts. Frontend type/build and actual API/rendering/HTTP checks passed; desktop/narrow-screen browser visuals/interactions remain pending. Frozen data/model artifacts remain unchanged. Both services are loopback-only and unauthenticated; no infrastructure or deployment is implemented.
+Status: Stages 1–7 include the local FastAPI backend and React/TypeScript/Vite frontend, 27 November 2026. See `docs/local_backend.md` and `docs/local_frontend.md` for exact commands/contracts. Frontend type/build and actual API/rendering/HTTP checks passed; desktop/narrow-screen browser visuals/interactions remain pending. Frozen data/model artifacts remain unchanged. Local demo services remain loopback-only and explicitly unauthenticated. Stage 8 prepares optional Cognito integration and its CloudFormation template without deployment; see `authentication.md`. Real Cognito/browser verification remains pending.
 
 ## Purpose and dataset
 
@@ -60,7 +60,7 @@ Save preprocessing and the estimator together as a pipeline. Split before fittin
 
 A model bundle should include its pipeline, schema version, model version, training-code revision, source fingerprint, split seed/definition, package versions, feature list, evaluation provenance, and any chosen threshold. Load only trusted artifacts: pickle/joblib files can execute code. Pin deployed artifacts to an immutable version and verify integrity. Do not load arbitrary user-supplied artifact paths.
 
-Implemented local endpoint contracts (authentication and hosted deployment remain future work):
+Implemented endpoint contracts (all application endpoints require an access token in Cognito mode; hosted deployment remains future work):
 
 | Endpoint | Responsibility and absent-data behavior |
 | --- | --- |
@@ -74,7 +74,7 @@ Implemented local endpoint contracts (authentication and hosted deployment remai
 
 Use a consistent response/error shape with availability status, reason, and provenance where appropriate. Invalid prediction inputs should produce validation errors. Missing or incompatible artifacts must fail clearly, never trigger dummy probabilities or fallback fabricated metrics. Only describe a score as a calibrated probability if calibration has been evaluated. Any risk bands or thresholds need an evaluated, documented rationale.
 
-Stage 6 loads the frozen Random Forest once at application startup and calls its complete pipeline once per prediction. Standalone `build_api_reports.py` produces provenance-labelled historical dataset/data-quality JSON from saved Stage 2/3 aggregate artifacts; request handlers cache these and saved model metrics. Local CORS allows explicit localhost:5173/127.0.0.1:5173 origins, while the provided server binds only 127.0.0.1. It is not authenticated. HTTP inputs use the catalogued categories and strict finite numeric types; the saved pipeline's broader unseen-category protection remains unchanged internally. Bare numerical units cannot be semantically verified, so unresolved original units remain explicitly unverified.
+Stage 6 loads the frozen Random Forest once at application startup and calls its complete pipeline once per prediction. Standalone `build_api_reports.py` produces provenance-labelled historical dataset/data-quality JSON from saved Stage 2/3 aggregate artifacts; request handlers cache these and saved model metrics. Local CORS allows explicit localhost:5173/127.0.0.1:5173 origins, while the provided server binds only 127.0.0.1. The default local mode is not authenticated; Cognito mode protects application endpoints, with production bypass disabled. HTTP inputs use the catalogued categories and strict finite numeric types; the saved pipeline's broader unseen-category protection remains unchanged internally. Bare numerical units cannot be semantically verified, so unresolved original units remain explicitly unverified.
 
 ## Frontend responsibilities
 
@@ -141,3 +141,11 @@ These are recommendations, not completed implementation or permission to deploy.
 | Build source integration | Manual reviewed build invocation initially; choose repository provider and restricted federation/trust when available. No long-lived AWS credentials in source. |
 
 No AI agents, knowledge bases, vector services, databases, or additional networking are required by this design. Any later addition needs a written requirement and tradeoff assessment.
+
+## Inactive cleaned-data model version
+
+`loanwise.cleaned_modeling` and `loanwise.cleaned_training` add a separate local workflow for the cleaned derivative, without changing deployed/local API selection. Complete pipelines and measured validation outputs live under `models/cleaned_v1/` and `reports/cleaned_v1/`. Its deterministic boundary preserves the stored employment flag for offline records and supports the existing original-field form via a separate once-only normalization path. Learned preprocessing is training-only; original classifiers/settings, memberships and threshold are reused. No new test evaluation or activation occurred. See [cleaned_v1 training](cleaned_v1_training.md) for integrity controls and the already-observed-test limitation.
+
+## Local cleaned_v1 activation
+
+The subsequently authorized evaluation and activation now select cleaned_v1 locally through `config/active_model.json`. Runtime loads a single checksum-pinned model/schema/preprocessing/report/explanation bundle; original rollback is an explicit alternate config, never fallback. Dashboard populations are separately labelled modified/cleaned; original source findings and benchmark metrics remain historical evidence. Performance uses saved results from the previously used test partition. See [local activation](local_activation.md) for current behavior, provenance, limitations and rollback. No AWS deployment or cloud packaging update occurred.

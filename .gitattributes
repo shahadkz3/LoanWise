@@ -1,0 +1,3 @@
+# Preserve the exact bytes/checksums of reviewed aggregate CSV evidence.
+docs/checkpoints/cleaned_v1/missing_values.csv -text whitespace=cr-at-eol
+docs/dataset_modification/quality_issues_summary.csv -text whitespace=cr-at-eol

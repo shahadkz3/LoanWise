@@ -1,0 +1,189 @@
+{
+  "version": "modified_cleaning_v1",
+  "provenance": "Canonical category labels copied from frozen Stage 2 aggregate category_frequencies.csv; no applicant-level source/audit records used.",
+  "category_catalog_sha256": "5d6e8a5b4a290c9925182bf16aee49d12c47aa2d7797877c2a29b2925d100090",
+  "categories": {
+    "NAME_CONTRACT_TYPE": [
+      "Cash loans",
+      "Revolving loans"
+    ],
+    "CODE_GENDER": [
+      "F",
+      "M",
+      "XNA"
+    ],
+    "FLAG_OWN_CAR": [
+      "N",
+      "Y"
+    ],
+    "FLAG_OWN_REALTY": [
+      "Y",
+      "N"
+    ],
+    "NAME_TYPE_SUITE": [
+      "Unaccompanied",
+      "Family",
+      "Spouse, partner",
+      "Children",
+      "Other_B",
+      "Other_A",
+      "Group of people"
+    ],
+    "NAME_INCOME_TYPE": [
+      "Working",
+      "Commercial associate",
+      "Pensioner",
+      "State servant",
+      "Unemployed",
+      "Student",
+      "Businessman",
+      "Maternity leave"
+    ],
+    "NAME_EDUCATION_TYPE": [
+      "Secondary / secondary special",
+      "Higher education",
+      "Incomplete higher",
+      "Lower secondary",
+      "Academic degree"
+    ],
+    "NAME_FAMILY_STATUS": [
+      "Married",
+      "Single / not married",
+      "Civil marriage",
+      "Separated",
+      "Widow",
+      "Unknown"
+    ],
+    "NAME_HOUSING_TYPE": [
+      "House / apartment",
+      "With parents",
+      "Municipal apartment",
+      "Rented apartment",
+      "Office apartment",
+      "Co-op apartment"
+    ],
+    "OCCUPATION_TYPE": [
+      "Laborers",
+      "Sales staff",
+      "Core staff",
+      "Managers",
+      "Drivers",
+      "High skill tech staff",
+      "Accountants",
+      "Medicine staff",
+      "Security staff",
+      "Cooking staff",
+      "Cleaning staff",
+      "Private service staff",
+      "Low-skill Laborers",
+      "Waiters/barmen staff",
+      "Secretaries",
+      "Realty agents",
+      "HR staff",
+      "IT staff"
+    ],
+    "WEEKDAY_APPR_PROCESS_START": [
+      "TUESDAY",
+      "WEDNESDAY",
+      "MONDAY",
+      "THURSDAY",
+      "FRIDAY",
+      "SATURDAY",
+      "SUNDAY"
+    ],
+    "ORGANIZATION_TYPE": [
+      "Business Entity Type 3",
+      "XNA",
+      "Self-employed",
+      "Other",
+      "Medicine",
+      "Business Entity Type 2",
+      "Government",
+      "School",
+      "Trade: type 7",
+      "Kindergarten",
+      "Construction",
+      "Business Entity Type 1",
+      "Transport: type 4",
+      "Trade: type 3",
+      "Industry: type 9",
+      "Industry: type 3",
+      "Security",
+      "Housing",
+      "Industry: type 11",
+      "Military",
+      "Bank",
+      "Agriculture",
+      "Police",
+      "Transport: type 2",
+      "Postal",
+      "Security Ministries",
+      "Trade: type 2",
+      "Restaurant",
+      "Services",
+      "University",
+      "Industry: type 7",
+      "Transport: type 3",
+      "Industry: type 1",
+      "Hotel",
+      "Electricity",
+      "Industry: type 4",
+      "Trade: type 6",
+      "Industry: type 5",
+      "Insurance",
+      "Telecom",
+      "Emergency",
+      "Industry: type 2",
+      "Advertising",
+      "Realtor",
+      "Culture",
+      "Industry: type 12",
+      "Trade: type 1",
+      "Mobile",
+      "Legal Services",
+      "Cleaning",
+      "Transport: type 1",
+      "Industry: type 6",
+      "Industry: type 10",
+      "Religion",
+      "Industry: type 13",
+      "Trade: type 4",
+      "Trade: type 5",
+      "Industry: type 8"
+    ],
+    "FONDKAPREMONT_MODE": [
+      "reg oper account",
+      "reg oper spec account",
+      "not specified",
+      "org spec account"
+    ],
+    "HOUSETYPE_MODE": [
+      "block of flats",
+      "specific housing",
+      "terraced house"
+    ],
+    "WALLSMATERIAL_MODE": [
+      "Panel",
+      "Stone, brick",
+      "Block",
+      "Wooden",
+      "Mixed",
+      "Monolithic",
+      "Others"
+    ],
+    "EMERGENCYSTATE_MODE": [
+      "No",
+      "Yes"
+    ]
+  },
+  "income_spelling_corrections": {
+    "Workng": "Working",
+    "Commercial assoc.": "Commercial associate",
+    "State-servant": "State servant",
+    "Pensioners": "Pensioner",
+    "Studnt": "Student",
+    "Unemployd": "Unemployed",
+    "Business man": "Businessman",
+    "Maternity-leave": "Maternity leave"
+  }
+}

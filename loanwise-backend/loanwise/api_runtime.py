@@ -7,6 +7,8 @@ import json
 import joblib
 
 from .preparation import feature_names, sha256
+from .explanations import IndividualExplainer
+from .quality_reports import load_modified_quality
 
 
 def read_json(path):
@@ -35,6 +37,7 @@ class Runtime:
         self.settings = settings
         self.schema = schema
         self.pipeline = None
+        self.explainer = None
         self.model_error = 'MODEL_UNAVAILABLE'
         self.selection = None
         self.version = None
@@ -42,6 +45,27 @@ class Runtime:
         self.reports = {}
 
     def startup(self):
+        config = self.settings.active_config
+        if not config:
+            self.model_error = 'ACTIVE_MODEL_CONFIGURATION_UNAVAILABLE'
+            return
+        # One selected bundle only. No fallback to another pipeline/version.
+        try:
+            for key in ['selection_path', 'metadata_path', 'schema_path', 'model_card_path']:
+                if sha256(getattr(self.settings, key)) != config['sha256'][key]:
+                    raise ValueError('Active bundle checksum mismatch.')
+            if config['explanation'] != {'method': 'saabas_tree_path', 'reference': 'saved_training_weighted_tree_roots',
+                                         'minimum_influence': .005, 'mapping': 'fitted_branches_to_original_fields'}:
+                raise ValueError('Unsupported explanation configuration.')
+        except (OSError, ValueError, KeyError, TypeError):
+            self.model_error = 'ACTIVE_MODEL_CONFIGURATION_MISMATCH'
+            return
+        if config['version'] == 'cleaned_v1':
+            self.startup_cleaned()
+        else:
+            self.startup_original()
+
+    def startup_original(self):
         try:
             self.selection = read_json(self.settings.selection_path)
             self.version = (f'{self.selection["model"]}-{self.selection["selection_version"]}-'
@@ -82,6 +106,12 @@ class Runtime:
             self.pipeline = None
             if self.model_error != 'MODEL_CONFIGURATION_UNAVAILABLE':
                 self.model_error = 'MODEL_ARTIFACT_UNAVAILABLE_OR_INCOMPATIBLE'
+        self.explainer = None
+        if self.pipeline is not None:
+            try:
+                self.explainer = IndividualExplainer(self.pipeline, self.schema)
+            except Exception:
+                pass  # Explanation availability is independent; never log inputs.
         self.load_reports()
 
     def load_reports(self):
@@ -103,6 +133,12 @@ class Runtime:
                 self.reports[name] = envelope
             except (OSError, ValueError, KeyError, TypeError):
                 self.reports[name] = None
+        quality = self.reports.get('data_quality')
+        if quality is not None:
+            workflow = load_modified_quality(self.settings.reports_dir / 'modified_dataset' / 'cleaning_v1' / self.settings.cleaning_run_id,
+                                             self.selection['raw_sha256'])
+            # Additive only: preserve every original envelope/stage_2/stage_3 field.
+            self.reports['data_quality'] = {**quality, 'data': {**quality['data'], 'modified_workflow': workflow}}
         try:
             report = read_json(self.settings.reports_dir / 'final_test_metrics.json')
             if (not self.selection or report['artifact_sha256'] != self.selection['artifact_sha256']
@@ -131,5 +167,122 @@ class Runtime:
                 'sources': ['model_comparison.csv', 'threshold_comparison.csv', 'final_test_metrics.json'],
                 'calibration_established': False,
             }
+        except (OSError, ValueError, KeyError, TypeError):
+            self.reports['performance'] = None
+
+    def startup_cleaned(self):
+        try:
+            self.selection = read_json(self.settings.selection_path)
+            selection = self.selection
+            self.version = f'random_forest-cleaned_v1-{selection["artifact_sha256"][:12]}'
+            card = self.settings.model_card_path.read_text()
+            self.limitations = [paragraph.strip() for paragraph in card.split('## Limitations and permitted next steps\n', 1)[1].split('\n\n') if paragraph.strip()]
+            metadata = read_json(self.settings.metadata_path)
+            if (selection['version'] != 'cleaned_v1' or selection['model'] != 'random_forest' or selection['threshold'] != .5
+                    or sha256(self.settings.metadata_path) != selection['training_metadata_sha256']
+                    or sha256(self.settings.schema_path) != selection['schema_sha256']
+                    or feature_names(self.schema) != selection['features']
+                    or self.settings.active_config['sha256']['model_path'] != selection['artifact_sha256']):
+                raise ValueError('Active selection mismatch.')
+            for name in ['numpy', 'pandas', 'scikit-learn', 'scipy', 'joblib']:
+                if importlib.metadata.version(name) != metadata['versions'][name]:
+                    raise ValueError('Model environment changed.')
+            # Versioned preprocessing source is part of the frozen model contract.
+            from .api_settings import ROOT
+            for name, expected in selection['code_sha256'].items():
+                if sha256(ROOT / name) != expected:
+                    raise ValueError('Frozen preprocessing/training source changed.')
+            if sha256(self.settings.model_path) != selection['artifact_sha256']:
+                raise ValueError('Active model checksum mismatch.')
+            pipeline = joblib.load(self.settings.model_path)
+            preprocessing = pipeline.named_steps['preprocessing']
+            if (pipeline.feature_names_in_.tolist() != selection['offline_input_columns']
+                    or preprocessing.get_feature_names_out().tolist() != selection['transformed_features']
+                    or joblib.hash(preprocessing) != selection['fitted_preprocessing_joblib_hash']):
+                raise ValueError('Frozen preprocessing mismatch.')
+            self.pipeline = pipeline
+            self.model_error = None
+            try:
+                self.explainer = IndividualExplainer(pipeline, self.schema, self.settings.active_config['explanation']['minimum_influence'])
+            except Exception:
+                self.explainer = None
+        except Exception:
+            self.pipeline = None
+            self.model_error = 'MODEL_ARTIFACT_UNAVAILABLE_OR_INCOMPATIBLE'
+        self.load_cleaned_reports()
+
+    def checked_report(self, filename):
+        path = self.settings.reports_dir / filename
+        if sha256(path) != self.settings.active_config['reports'][filename]:
+            raise ValueError('Active report checksum mismatch.')
+        return path
+
+    def load_cleaned_reports(self):
+        from copy import deepcopy
+        from .api_settings import ROOT
+        config = self.settings.active_config
+        try:
+            original_quality = read_json(self.settings.reports_dir / 'api/data_quality.json')
+            original_dashboard = read_json(self.settings.reports_dir / 'api/dashboard.json')
+            if (original_quality['raw_sha256'] != config['original_benchmark_sha256']
+                    or original_dashboard['raw_sha256'] != config['original_benchmark_sha256']):
+                raise ValueError('Original aggregate provenance changed.')
+            directory = f'modified_dataset/cleaning_v1/{self.settings.cleaning_run_id}'
+            cleaning_path = self.checked_report(directory + '/cleaning_report.json')
+            self.checked_report(directory + '/missing_values.csv')
+            cleaning = read_json(cleaning_path)
+            workflow = load_modified_quality(cleaning_path.parent, config['original_benchmark_sha256'])
+            if (workflow['status'] != 'available' or not self.selection
+                    or cleaning['cleaned_sha256'] != self.selection['dataset']['sha256']):
+                raise ValueError('Cleaning reports do not match active dataset.')
+            context = 'Active cleaned_v1 model: modified data → cleaning → training-only preprocessing → saved Random Forest. Original-source statistics remain separately labelled historical benchmark evidence.'
+            workflow['benchmark_context'] = context
+            original_quality = deepcopy(original_quality)
+            original_quality['data']['modified_workflow'] = workflow
+            original_quality['data']['active_workflow'] = context
+            self.reports['data_quality'] = original_quality
+            populations = {}
+            for key, rows, counts, missing, affected, description in [
+                ('modified_raw', cleaning['raw_rows'], cleaning['target_counts_raw'], cleaning['missing_totals']['raw_all_rows'], workflow['modified_before']['columns_with_missing_values'], 'Modified raw rows, including exact duplicate copies.'),
+                ('cleaned', cleaning['cleaned_rows'], cleaning['target_counts_cleaned'], cleaning['missing_totals']['cleaned'], workflow['cleaned']['columns_with_missing_values'], 'Cleaned unique applications before training-only imputation.')]:
+                if sum(counts.values()) != rows:
+                    raise ValueError('Target-distribution denominator mismatch.')
+                populations[key] = {'population': description, 'rows': rows, 'original_columns': cleaning['input_columns'],
+                    'employment_indicators': 1 if key == 'cleaned' else 0,
+                    'missing_cells': missing, 'columns_with_missing_values': affected,
+                    'target_distribution': [{'target_value': int(label), 'count': count, 'percentage': count / rows * 100} for label, count in sorted(counts.items())]}
+            dashboard = deepcopy(original_dashboard)
+            dashboard['data']['dataset_versions'] = populations
+            dashboard['data']['active_model_version'] = self.version
+            dashboard['data']['original_benchmark_note'] = 'Legacy statistics below describe the original source only; dataset_versions separates modified and cleaned populations.'
+            dashboard['data']['disclosure'] = workflow['disclosure']
+            self.reports['dashboard'] = dashboard
+        except (OSError, ValueError, KeyError, TypeError):
+            self.reports['data_quality'] = None
+            self.reports['dashboard'] = None
+        try:
+            report = read_json(self.checked_report('cleaned_v1/final_test_metrics.json'))
+            evaluation = read_json(self.checked_report('cleaned_v1/evaluation_metadata.json'))
+            comparison = read_records(self.checked_report('cleaned_v1/model_comparison.csv'))
+            if (not self.selection or report['artifact_sha256'] != self.selection['artifact_sha256']
+                    or report['selection_sha256'] != sha256(self.settings.selection_path)
+                    or report['dataset']['sha256'] != self.selection['dataset']['sha256']
+                    or evaluation['selection_sha256'] != report['selection_sha256']
+                    or report['threshold'] != .5 or report['fresh_independent_holdout']):
+                raise ValueError('Active performance artifacts mismatch.')
+            for row in comparison:
+                expected = read_json(self.settings.metadata_path)['models'][row['model']]['validation_metrics_at_0_50']
+                for key, value in expected.items():
+                    if row[key] != value and not (isinstance(value, float) and abs(row[key] - value) < 1e-12):
+                        raise ValueError('Validation metrics mismatch.')
+            self.reports['performance'] = {'status': 'available', 'dataset_version': 'cleaned_v1', 'model_version': self.version,
+                'validation': {'population': 'cleaned_v1 saved validation partition; training-only fitted preprocessing.', 'comparisons_at_0_5': comparison, 'threshold_comparison': []},
+                'final_test': {'population': report['evaluation_label'] + ' Not a fresh independent holdout.',
+                    'model': report['model'], 'threshold': report['threshold'], 'metrics': report['test'],
+                    'corresponding_validation': report['corresponding_validation'],
+                    'test_minus_validation': report['comparisons']['test_minus_cleaned_validation'],
+                    'dummy_prior_reference': report['dummy_training_prior_reference']},
+                'original_benchmark': report['original_test_benchmark'],
+                'sources': ['cleaned_v1/model_comparison.csv', 'cleaned_v1/final_test_metrics.json'], 'calibration_established': False}
         except (OSError, ValueError, KeyError, TypeError):
             self.reports['performance'] = None

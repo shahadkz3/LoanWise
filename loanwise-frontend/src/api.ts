@@ -1,3 +1,4 @@
+import { accessToken } from './auth'
 import type { DashboardData, Envelope, FeatureContract, FieldError, Health, ModelInfo, Performance, QualityData } from './types'
 
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
@@ -12,16 +13,19 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const cancel = () => controller.abort()
   options.signal?.addEventListener('abort', cancel, { once: true })
   try {
+    const token = path === '/health' ? null : await accessToken()
     const response = await fetch(`${API_BASE}${path}`, {
       ...options, signal: controller.signal, credentials: 'omit', cache: 'no-store',
-      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     })
     const body = await response.json().catch(() => null)
     if (!response.ok) {
+      if (response.status === 401) { window.dispatchEvent(new Event('loanwise-session-expired')); throw new ApiError('Your session is missing or expired. Sign in again.', 401) }
+      if (response.status === 403) throw new ApiError('This session does not have access to this resource.', 403)
       if (response.status === 422) throw new ApiError('Please correct the highlighted inputs and try again.', 422, body?.detail instanceof Array ? body.detail : [])
       const code = body?.detail?.code
       const message = code === 'MODEL_UNAVAILABLE' || code === 'INFERENCE_UNAVAILABLE'
-        ? 'The frozen model is unavailable. Check the backend model artifacts and /health, then refresh this page.'
+        ? 'The frozen model is unavailable. Check the backend model artifacts and model information, then refresh this page.'
         : code === 'REPORT_UNAVAILABLE'
           ? 'The required report is unavailable. Generate the local API reports if needed, then restart the backend and retry.'
           : 'The API could not provide this information. Check the backend terminal and retry.'
@@ -31,6 +35,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     return body as T
   } catch (error) {
     if (error instanceof ApiError) throw error
+    if (error instanceof Error && /session|Cognito|authentication|Unauthenticated/.test(error.message)) throw new ApiError(error.message, 401)
     throw new ApiError('Cannot reach the local API. Start the FastAPI backend on 127.0.0.1:8000, check VITE_API_BASE_URL, and retry.')
   } finally {
     clearTimeout(timer)

@@ -64,7 +64,9 @@ Implemented five connected React/TypeScript/Vite pages in `loanwise-frontend/`, 
 - Connect real backend contracts. Include accessible forms, keyboard navigation, loading, error, and empty states; derive fields from the agreed feature schema.
 - Gate: verify real API integration, form errors, small-screen layouts, and no fabricated metrics/predictions or automatic approval/rejection language.
 
-## 8. Authentication
+## 8. Authentication — prepared locally; AWS sign-in unverified
+
+Implemented Cognito-only CloudFormation preparation, backend access-token verification/JWKS cache, frontend OIDC PKCE lifecycle and production bypass guards. Local demo remains loopback-only. See `authentication.md` for configuration and actual checks; no AWS resources were created.
 
 - Implement token-verification boundaries and tests for issuer, signature, expiry, intended client/audience, token use, scopes, and key rotation.
 - Implement the sign-in UI with authorization code + PKCE and a public client without a secret. Integrate actual Cognito resources when infrastructure is ready.
@@ -89,4 +91,12 @@ Implemented five connected React/TypeScript/Vite pages in `loanwise-frontend/`, 
 
 ## Current stop point
 
-Stop after Stage 7 local frontend work, reporting browser QA as pending. Do not retrain, tune, recalibrate, reevaluate models, reselect a model/threshold, recreate splits, change features, add authentication/AWS infrastructure, or deploy. The observed final test must not become a tuning signal.
+Stop after Stage 8 authentication preparation. Real AWS sign-in/deployment and browser/screenshot review remain unverified. Do not deploy, push, retrain, tune, recalibrate, reevaluate models, recreate splits or change the frozen model/features/threshold. The final holdout must not become a tuning signal.
+
+## Separate cleaned_v1 validation checkpoint
+
+The modified-data derivative has a separately authorized, inactive training/validation version under `models/cleaned_v1/` and `reports/cleaned_v1/`; see [cleaned_v1 training](cleaned_v1_training.md). Existing memberships, 20 predictors, classifier settings and threshold 0.50 are reused. No threshold/hyperparameter search or test evaluation is part of this stage. The old test set is already observed and must not be called a fresh holdout. A later explicitly authorized evaluation must first freeze the candidate/checksum and retain this limitation. API activation and explanation compatibility remain separate future work; the original benchmark continues serving the website.
+
+## Local cleaned_v1 activation checkpoint
+
+The cleaned_v1 RF was frozen and evaluated on the previously used test partition, then separately authorized for local activation. The local API now loads its matching prediction/explanation/report bundle via an explicit manifest; frontend displays saved cleaned_v1 results and labelled populations. Original artifacts and explicit rollback remain. Read [local activation](local_activation.md). Stop after live local verification; further training, deployment, cloud packaging or activation changes require a later request.

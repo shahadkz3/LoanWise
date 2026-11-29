@@ -39,3 +39,9 @@ secrets/
 *.pth
 *.h5
 *.keras
+
+# Private dataset copies and row-level modification audit
+/data/original/
+/data/audit/
+application_train*.csv
+quality_issues_manifest.csv

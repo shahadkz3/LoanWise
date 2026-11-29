@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const frontend = process.env.FRONTEND_URL || 'http://127.0.0.1:5173'
 const origin = new URL(frontend).origin
 const backend = process.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
-const vite = await createServer({ root, server: { middlewareMode: true, hmr: false }, appType: 'custom' })
+const vite = await createServer({ root, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
 try {
   const module = await vite.ssrLoadModule('/src/integration-render.tsx')
   const actual = await module.renderActualPages()
@@ -58,13 +58,14 @@ try {
   assert.equal(prediction.score_kind, 'uncalibrated_model_score')
   assert.equal(prediction.calibrated_probability, false)
   assert.equal(prediction.model_version, actual.assessment.model.model_version)
-  assert.ok(Math.abs(prediction.model_score - 0.6167504674806955) < 1e-12, 'Same synthetic example must retain its established score')
+  assert.ok(Number.isFinite(prediction.model_score) && prediction.model_score >= 0 && prediction.model_score <= 1, 'Use the active model output; do not force the original benchmark score')
   const resultHtml = module.renderAssessmentResult(prediction)
-  assert.ok(resultHtml.includes('Assessment result') && resultHtml.includes('Model score') && resultHtml.includes('Review threshold'))
-  assert.ok(resultHtml.includes('0.6168') && resultHtml.includes('0.50') && resultHtml.includes('Additional review suggested'))
-  assert.ok(!resultHtml.toLowerCase().includes('actual backend result'))
-  assert.ok(resultHtml.indexOf(prediction.model_version) > resultHtml.indexOf('<details'), 'Version belongs inside collapsed technical details')
-  assert.ok(!/<details[^>]*\bopen(?:=|\s|>)/.test(resultHtml), 'Technical details should start collapsed')
+  assert.ok(resultHtml.includes('Repayment difficulties predicted:') && resultHtml.includes('Yes'))
+  assert.ok(resultHtml.includes('What influenced this prediction?'))
+  assert.equal(prediction.explanation.status, 'available')
+  const visibleResult = resultHtml.replace(/<[^>]*>/g, ' ')
+  assert.ok(!/[0-9%]/.test(visibleResult), 'No numerical prediction details in result card')
+  for (const forbidden of ['Model score', 'Review threshold', prediction.model_version, prediction.schema_version, prediction.score_kind]) assert.ok(!resultHtml.includes(forbidden))
   for (const field of fields) {
     const id = actual.html['/assessment'].indexOf(`id="field-${field.original_column}"`)
     assert.ok(id >= 0)
@@ -81,9 +82,10 @@ try {
   assert.equal(invalidApi?.status, 422)
   assert.ok(invalidApi.fields.some(field => field.loc.includes('AMT_CREDIT')))
   assert.ok(invalidApi.fields.some(field => field.loc.includes('TARGET')))
-  const provenance = JSON.parse(await readFile(new URL('../src/data/saved-chart.json', import.meta.url), 'utf8'))
-  const copied = await readFile(new URL('../src/assets/test-precision-recall.png', import.meta.url))
-  const original = await readFile(new URL('../../reports/figures/test_precision_recall.png', import.meta.url))
+  const cleaned = actual.assessment.model.dataset_version === 'cleaned_v1'
+  const provenance = JSON.parse(await readFile(new URL(cleaned ? '../src/data/cleaned-chart.json' : '../src/data/saved-chart.json', import.meta.url), 'utf8'))
+  const copied = await readFile(new URL(cleaned ? '../src/assets/cleaned-v1-test-precision-recall.png' : '../src/assets/test-precision-recall.png', import.meta.url))
+  const original = await readFile(new URL('../../'+provenance.source, import.meta.url))
   assert.ok(copied.equals(original))
   assert.equal(createHash('sha256').update(copied).digest('hex'), provenance.sha256)
   assert.equal(provenance.modelVersion, actual.assessment.model.model_version)
@@ -93,7 +95,7 @@ try {
       five_page_refresh_urls_return_entry_html: true, schema_fields: fields.length,
       valid_zero_and_optional_null_payloads: true, local_validation_errors: true,
       actual_backend_validation_error_422: true, actual_demo_prediction: true,
-      unchanged_demo_score_and_simplified_result_presentation: true,
+      active_model_demo_and_yes_no_result_presentation: true, actual_individual_explanation: true,
       actual_cors_preflight_and_post: true, saved_curve_image_byte_identical_and_model_version_matches: true },
     synthetic_demonstration_result: prediction,
     visual_browser_verification: 'Pending: no browser-control tool available. React server rendering and HTTP checks do not verify visual layout, browser interaction, keyboard behavior, or CSS rendering.',

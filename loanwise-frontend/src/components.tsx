@@ -1,6 +1,7 @@
 import { Component, useEffect, useState, type ReactNode, type ErrorInfo } from 'react'
 import { Link } from 'react-router-dom'
 import type { Statistic } from './types'
+import { Icon, type IconName } from './design'
 
 export const number = (value: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)
 export const percent = (value: number, digits = 2) => `${value.toFixed(digits)}%`
@@ -15,8 +16,8 @@ export function Card({ title, subtitle, children, className = '' }: { title?: st
 export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' | 'error' }) {
   return <div className={`notice ${tone}`}>{children}</div>
 }
-export function StatCard({ title, value, detail, accent = false }: { title: string; value: string; detail: string; accent?: boolean }) {
-  return <section className={`stat-card ${accent ? 'accent' : ''}`}><p>{title}</p><strong>{value}</strong><span>{detail}</span></section>
+export function StatCard({ title, value, detail, accent = false, icon = 'layers' }: { title: string; value: string; detail: string; accent?: boolean; icon?: IconName }) {
+  return <section className={`stat-card ${accent ? 'accent' : ''}`}><span className="icon-tile"><Icon name={icon} /></span><div><strong>{value}</strong><p>{title}</p><span>{detail}</span></div></section>
 }
 export function SourceNote({ generated, children }: { generated?: string; children: ReactNode }) {
   return <p className="source-note">{children}{generated && <> · Report generated {new Date(generated).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} (Dubai)</>}</p>

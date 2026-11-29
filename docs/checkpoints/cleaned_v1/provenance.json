@@ -1,0 +1,41 @@
+{
+  "purpose": "Reviewed aggregate-only checkpoint snapshots; no applicant-level records or model binaries.",
+  "client_date": "2026-11-29",
+  "files": [
+    {
+      "source": "reports/modified_dataset/cleaning_v1/20261129T092549_a909a8d5/cleaning_report.json",
+      "snapshot": "docs/checkpoints/cleaned_v1/cleaning_report.json",
+      "sha256": "e4dd7613e42c8e6b8ed220958c3cf55462656ccb973e1f62edfd50ee6fc94fc5"
+    },
+    {
+      "source": "reports/modified_dataset/cleaning_v1/20261129T092549_a909a8d5/missing_values.csv",
+      "snapshot": "docs/checkpoints/cleaned_v1/missing_values.csv",
+      "sha256": "2cf1c80d9dd027db719080ddbfa0b20f0b397eab7da9766405d7fd234142484f"
+    },
+    {
+      "source": "reports/cleaned_v1/model_validation.md",
+      "snapshot": "docs/checkpoints/cleaned_v1/model_validation.md",
+      "sha256": "3f1c973f198cb52745c413b7e6226bc3fc90bc0087b152449d56f7161e427d2e"
+    },
+    {
+      "source": "reports/cleaned_v1/model_comparison.csv",
+      "snapshot": "docs/checkpoints/cleaned_v1/model_comparison.csv",
+      "sha256": "d84010d293b6ce5468fa6e6ebf93dde3e5dfca9005f44d33b44f536ed5043531"
+    },
+    {
+      "source": "reports/cleaned_v1/original_benchmark_comparison.csv",
+      "snapshot": "docs/checkpoints/cleaned_v1/original_benchmark_comparison.csv",
+      "sha256": "52922f8b7d85d0d70169e5fd87a76284ff5cdd4bba6275bb41cf6c4beea598c5"
+    },
+    {
+      "source": "reports/cleaned_v1/final_test_metrics.json",
+      "snapshot": "docs/checkpoints/cleaned_v1/final_test_metrics.json",
+      "sha256": "b863f0709d117f75256e8337c8f583a281a0be0afd914bbe9b7808b58a78f857"
+    },
+    {
+      "source": "reports/cleaned_v1/final_test_evaluation.md",
+      "snapshot": "docs/checkpoints/cleaned_v1/final_test_evaluation.md",
+      "sha256": "2488adadc87bb6aa309633f2d76f79b136c5c168b8493b8fda8af8b6f88fa947"
+    }
+  ]
+}

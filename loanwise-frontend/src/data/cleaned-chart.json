@@ -1,0 +1,6 @@
+{
+  "source": "reports/cleaned_v1/test_figures/test_precision_recall.png",
+  "sha256": "af405f20fea2a3d771ce4f505fb33eac5015562c6fd7ac39f8b54cdd44314821",
+  "modelVersion": "random_forest-cleaned_v1-d9ec60fa3168",
+  "artifactSha256": "d9ec60fa3168dc6ec0c626563d30b85c5d5d80466b852614b3a704c9a6be2ea6"
+}

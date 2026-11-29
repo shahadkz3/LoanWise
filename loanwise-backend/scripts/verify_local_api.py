@@ -43,7 +43,7 @@ def main():
                     if route == '/health':
                         results['health'] = json.load(response)
                         assert results['health']['api']['available']
-                        assert results['health']['model']['ready']
+                        assert results['health'] == {'api': {'available': True}}
             payload = (ROOT / 'loanwise-backend/examples/demonstration_input.json').read_bytes()
             request = urllib.request.Request(BASE + '/predict', data=payload,
                                              headers={'Content-Type': 'application/json'}, method='POST')

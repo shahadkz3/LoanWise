@@ -1,12 +1,13 @@
-# Resolved for Python 3.14.6 on macOS arm64
-# Existing Stage 1-5 dependency pins preserved; Stage 6 adds API/runtime and HTTP test clients.
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
 certifi==2026.11.20
+cffi==2.1.1
+cfn-lint==1.61.0
 click==8.5.1
 cloudpickle==3.1.3
 contourpy==1.4.0
+cryptography==50.0.2
 cycler==0.12.1
 fastapi==0.165.0
 fonttools==4.69.1
@@ -17,22 +18,31 @@ httpx==0.29.0
 httpx2==2.16.2
 idna==3.20
 joblib==1.6.0
+jsonpatch==1.48
+jsonpointer==3.12
 kiwisolver==1.5.1
 matplotlib==3.11.2
+mpmath==1.3.0
 narwhals==2.29.0
+networkx==3.7
 numpy==2.5.5
 opentelemetry-api==1.45.2
 packaging==26.4
 pandas==3.1.1
 pillow==13.0.0
+pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
+PyJWT==2.15.1
 pyparsing==3.3.3
 python-dateutil==4.0.0
+PyYAML==6.0.4
+regex==2026.11.25
 scikit-learn==1.9.1
 scipy==1.18.1
 seaborn==0.13.2
 starlette==1.10.0
+sympy==1.14.0
 threadpoolctl==3.8.0
 truststore==0.10.5
 typing-inspection==0.4.5
