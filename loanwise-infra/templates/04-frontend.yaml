@@ -1,0 +1,194 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LoanWise 04-frontend; preparation only, deploy only after separate approval.
+Parameters:
+  ProjectName:
+    Type: String
+    Description: Stable lowercase resource prefix; choose once.
+    AllowedPattern: '[a-z][a-z0-9-]{2,24}'
+  FrontendBucketName:
+    Type: String
+    Description: Globally unique private bucket name chosen by the operator.
+    AllowedPattern: '[a-z0-9][a-z0-9-]{1,61}[a-z0-9]'
+  FrontendRegionalDomain:
+    Type: String
+    Description: Regional REST S3 domain output from storage, not website endpoint.
+Resources:
+  RouteRewrite:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name:
+        Fn::Sub: ${ProjectName}-spa
+      AutoPublish: true
+      FunctionCode: "function handler(event) {\n  var request = event.request;\n \
+        \ var routes = ['/', '/dashboard', '/data-quality', '/assessment', '/model-performance',\
+        \ '/about', '/auth/callback'];\n  var path = request.uri.length > 1 && request.uri.endsWith('/')\
+        \ ? request.uri.slice(0, -1) : request.uri;\n  if ((request.method === 'GET'\
+        \ || request.method === 'HEAD') && routes.indexOf(path) >= 0) request.uri\
+        \ = '/index.html';\n  return request;\n}"
+      FunctionConfig:
+        Comment: Rewrite known SPA routes only; never API or missing asset errors.
+        Runtime: cloudfront-js-2.0
+  OAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name:
+          Fn::Sub: ${ProjectName}-frontend
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  IndexCache:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name:
+          Fn::Sub: ${ProjectName}-IndexCache
+        MinTTL: 0
+        DefaultTTL: 0
+        MaxTTL: 0
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: false
+          EnableAcceptEncodingBrotli: false
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+  AssetsCache:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name:
+          Fn::Sub: ${ProjectName}-AssetsCache
+        MinTTL: 31536000
+        DefaultTTL: 31536000
+        MaxTTL: 31536000
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: LoanWise private frontend only
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        Origins:
+        - Id: Frontend
+          DomainName:
+            Ref: FrontendRegionalDomain
+          OriginAccessControlId:
+            Ref: OAC
+          S3OriginConfig:
+            OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: Frontend
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          CachedMethods:
+          - GET
+          - HEAD
+          Compress: true
+          CachePolicyId:
+            Ref: IndexCache
+          FunctionAssociations:
+          - EventType: viewer-request
+            FunctionARN:
+              Fn::GetAtt:
+              - RouteRewrite
+              - FunctionARN
+          ResponseHeadersPolicyId:
+            Ref: SecurityHeaders
+        CacheBehaviors:
+        - TargetOriginId: Frontend
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          CachedMethods:
+          - GET
+          - HEAD
+          Compress: true
+          CachePolicyId:
+            Ref: AssetsCache
+          PathPattern: /assets/*
+          ResponseHeadersPolicyId:
+            Ref: SecurityHeaders
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket:
+        Ref: FrontendBucketName
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: cloudfront.amazonaws.com
+          Action: s3:GetObject
+          Resource:
+            Fn::Sub: arn:${AWS::Partition}:s3:::${FrontendBucketName}/*
+          Condition:
+            StringEquals:
+              AWS:SourceArn:
+                Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+        - Effect: Deny
+          Principal: '*'
+          Action: s3:*
+          Resource:
+          - Fn::Sub: arn:${AWS::Partition}:s3:::${FrontendBucketName}
+          - Fn::Sub: arn:${AWS::Partition}:s3:::${FrontendBucketName}/*
+          Condition:
+            Bool:
+              aws:SecureTransport: 'false'
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+  SecurityHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name:
+          Fn::Sub: ${ProjectName}-security
+        SecurityHeadersConfig:
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: no-referrer
+            Override: true
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: false
+            Preload: false
+            Override: true
+Outputs:
+  DistributionId:
+    Value:
+      Ref: Distribution
+  FrontendURL:
+    Value:
+      Fn::Sub: https://${Distribution.DomainName}
+  CallbackURL:
+    Value:
+      Fn::Sub: https://${Distribution.DomainName}/auth/callback
+  LogoutURL:
+    Value:
+      Fn::Sub: https://${Distribution.DomainName}/

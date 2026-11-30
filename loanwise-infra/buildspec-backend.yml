@@ -1,0 +1,24 @@
+version: 0.2
+# Creating this file does not authorize running this cloud build or publishing images.
+phases:
+  pre_build:
+    commands:
+      - 'test "$MODEL_VERSION" = cleaned_v1 || test "$MODEL_VERSION" = original'
+      - 'test -n "$BASE_IMAGE" && test -n "$IMAGE_TAG" && test "$IMAGE_TAG" != latest'
+      - 'test "$(uname -m)" = aarch64'
+      - 'export BUILD_CONTEXT="$(mktemp -d)/context"'
+      - 'export RELEASE_DIRECTORY="$(mktemp -d)"'
+      - 'python loanwise-infra/scripts/prepare_context.py --output "$BUILD_CONTEXT"'
+      - 'aws s3api get-object --bucket "$ARTIFACT_BUCKET" --key "releases/$RELEASE_ID/bundle.tar.gz" --version-id "$BUNDLE_VERSION_ID" "$RELEASE_DIRECTORY/bundle.tar.gz" >/dev/null'
+  build:
+    commands:
+      - 'docker buildx build --load --platform linux/arm64 --provenance=false --build-arg "BASE_IMAGE=$BASE_IMAGE" -f "$BUILD_CONTEXT/loanwise-infra/Dockerfile" -t "$REPOSITORY_URI:$IMAGE_TAG" "$BUILD_CONTEXT"'
+      - 'docker run --rm --network none --read-only --tmpfs /tmp:rw,size=512m --mount "type=bind,source=$RELEASE_DIRECTORY,target=/release,readonly" --entrypoint python "$REPOSITORY_URI:$IMAGE_TAG" /var/task/smoke_container.py /release/bundle.tar.gz "$BUNDLE_SHA256" "$RELEASE_ID" "$MODEL_VERSION"'
+      - 'docker run --rm --network none --read-only --entrypoint python "$REPOSITORY_URI:$IMAGE_TAG" -I /var/task/check_sdk.py'
+  post_build:
+    commands:
+      - 'test "$CODEBUILD_BUILD_SUCCEEDING" = 1'
+      - 'export ECR_REGISTRY="${REPOSITORY_URI%%/*}"'
+      - 'aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"'
+      - 'docker push "$REPOSITORY_URI:$IMAGE_TAG"'
+      - 'aws ecr describe-images --repository-name "${REPOSITORY_URI#*/}" --image-ids "imageTag=$IMAGE_TAG" --query "imageDetails[0].imageDigest" --output text'

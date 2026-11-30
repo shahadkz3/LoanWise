@@ -17,7 +17,8 @@
     "verify:classification": "node scripts/verify-classification.mjs",
     "verify:live-explanations": "node scripts/verify-live-explanations.mjs",
     "verify:data-quality": "node scripts/verify-data-quality.mjs",
-    "verify:activation": "node scripts/verify-activation.mjs"
+    "verify:activation": "node scripts/verify-activation.mjs",
+    "verify:showcase": "node scripts/verify-showcase.mjs"
   },
   "dependencies": {
     "oidc-client-ts": "3.5.0",

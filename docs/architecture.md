@@ -1,5 +1,7 @@
 # LoanWise architecture
 
+Current scope: **local university showcase only; all further cloud/deployment work is stopped.** Infrastructure remains optional preserved future work. Use [showcase_guide.md](showcase_guide.md) and README for the main workflow; no AWS credentials, Cognito sign-in, Docker or paid services are needed. Earlier cloud-next-step proposals below are historical and do not authorize work.
+
 Status: Stages 1–7 include the local FastAPI backend and React/TypeScript/Vite frontend, 27 November 2026. See `docs/local_backend.md` and `docs/local_frontend.md` for exact commands/contracts. Frontend type/build and actual API/rendering/HTTP checks passed; desktop/narrow-screen browser visuals/interactions remain pending. Frozen data/model artifacts remain unchanged. Local demo services remain loopback-only and explicitly unauthenticated. Stage 8 prepares optional Cognito integration and its CloudFormation template without deployment; see `authentication.md`. Real Cognito/browser verification remains pending.
 
 ## Purpose and dataset

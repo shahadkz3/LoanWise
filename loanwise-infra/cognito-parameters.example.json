@@ -1,0 +1,5 @@
+[
+  {"ParameterKey": "DomainPrefix", "ParameterValue": "<UNIQUE_DOMAIN_PREFIX>"},
+  {"ParameterKey": "CallbackURLs", "ParameterValue": "<EXACT_CALLBACK_URL>"},
+  {"ParameterKey": "LogoutURLs", "ParameterValue": "<EXACT_LOGOUT_URL>"}
+]

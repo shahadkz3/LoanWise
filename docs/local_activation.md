@@ -86,3 +86,7 @@ npm --prefix loanwise-frontend run verify:data-quality
 npm --prefix loanwise-frontend run typecheck
 npm --prefix loanwise-frontend run build
 ```
+
+## Later offline AWS packaging review
+
+The subsequent [AWS readiness review](aws_readiness.md) fixes the missing cleaned_v1 source/config/report bundle and source-relative image layout, with explicit original rollback and host production-Cognito fixture smoke checks. Subsequent [local container verification](container_verification.md) passed Linux ARM64/native, inference/explanation and controlled authentication checks; real AWS integration remains unverified. The local active model and all frozen artifacts are unchanged.

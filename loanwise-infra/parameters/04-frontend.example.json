@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "ProjectName",
+    "ParameterValue": "<PROJECTNAME>"
+  },
+  {
+    "ParameterKey": "FrontendBucketName",
+    "ParameterValue": "<FRONTENDBUCKETNAME>"
+  },
+  {
+    "ParameterKey": "FrontendRegionalDomain",
+    "ParameterValue": "<FRONTENDREGIONALDOMAIN>"
+  }
+]

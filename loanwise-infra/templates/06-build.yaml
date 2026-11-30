@@ -1,0 +1,123 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LoanWise 06-build; preparation only, deploy only after separate approval.
+Parameters:
+  ModelVersion:
+    Type: String
+    Default: cleaned_v1
+    AllowedValues: [cleaned_v1, original]
+    Description: Explicit frozen bundle version; original is reviewed rollback only.
+  ProjectName:
+    Type: String
+    Description: Stable lowercase resource prefix; choose once.
+    AllowedPattern: '[a-z][a-z0-9-]{2,24}'
+  BuildRoleArn:
+    Type: String
+    Description: Build role ARN output from IAM bootstrap.
+  ArtifactBucketName:
+    Type: String
+    Description: Globally unique private bucket name chosen by the operator.
+    AllowedPattern: '[a-z0-9][a-z0-9-]{1,61}[a-z0-9]'
+  SourceObjectKey:
+    Type: String
+    Description: Reviewed source ZIP key under source/.
+    AllowedPattern: source/[A-Za-z0-9._/-]+\.zip
+  SourceVersionId:
+    Type: String
+    Description: Pinned S3 source version ID.
+  RepositoryUri:
+    Type: String
+    Description: ECR repository URI output.
+  BaseImage:
+    Type: String
+    Description: Reviewed Lambda Python 3.14 base image pinned by sha256.
+    AllowedPattern: public\.ecr\.aws/lambda/python@sha256:[a-f0-9]{64}
+  ReleaseId:
+    Type: String
+    Description: Immutable artifact release identifier.
+    AllowedPattern: '[A-Za-z0-9][A-Za-z0-9._-]{0,63}'
+  BundleVersionId:
+    Type: String
+    Description: Pinned S3 release bundle version ID.
+  BundleSha256:
+    Type: String
+    Description: SHA256 of exact bundle bytes.
+    AllowedPattern: '[a-f0-9]{64}'
+  ImageTag:
+    Type: String
+    Description: Unique image build/revision tag; never latest.
+    AllowedPattern: '[A-Za-z0-9][A-Za-z0-9._-]{0,127}'
+Resources:
+  BuildLog:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/codebuild/${ProjectName}-backend-build
+      RetentionInDays: 30
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name:
+        Fn::Sub: ${ProjectName}-backend-build
+      ServiceRole:
+        Ref: BuildRoleArn
+      TimeoutInMinutes: 30
+      QueuedTimeoutInMinutes: 30
+      ConcurrentBuildLimit: 1
+      Artifacts:
+        Type: NO_ARTIFACTS
+      Source:
+        Type: S3
+        Location:
+          Fn::Sub: ${ArtifactBucketName}/${SourceObjectKey}
+        BuildSpec: loanwise-infra/buildspec-backend.yml
+      SourceVersion:
+        Ref: SourceVersionId
+      Environment:
+        Type: ARM_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-aarch64-standard:3.0
+        PrivilegedMode: true
+        EnvironmentVariables:
+        - Name: MODEL_VERSION
+          Value:
+            Ref: ModelVersion
+          Type: PLAINTEXT
+        - Name: REPOSITORY_URI
+          Value:
+            Ref: RepositoryUri
+          Type: PLAINTEXT
+        - Name: BASE_IMAGE
+          Value:
+            Ref: BaseImage
+          Type: PLAINTEXT
+        - Name: RELEASE_ID
+          Value:
+            Ref: ReleaseId
+          Type: PLAINTEXT
+        - Name: BUNDLE_VERSION_ID
+          Value:
+            Ref: BundleVersionId
+          Type: PLAINTEXT
+        - Name: BUNDLE_SHA256
+          Value:
+            Ref: BundleSha256
+          Type: PLAINTEXT
+        - Name: ARTIFACT_BUCKET
+          Value:
+            Ref: ArtifactBucketName
+          Type: PLAINTEXT
+        - Name: IMAGE_TAG
+          Value:
+            Ref: ImageTag
+          Type: PLAINTEXT
+      LogsConfig:
+        CloudWatchLogs:
+          Status: ENABLED
+          GroupName:
+            Ref: BuildLog
+Outputs:
+  BuildProject:
+    Value:
+      Ref: Build

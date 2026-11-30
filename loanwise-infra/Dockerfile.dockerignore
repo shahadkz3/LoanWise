@@ -1,0 +1,16 @@
+**
+!loanwise-backend/
+!loanwise-backend/loanwise/
+!loanwise-backend/loanwise/*.py
+!loanwise-backend/loanwise/cleaning_rules_v1.json
+!loanwise-backend/scripts/
+!loanwise-backend/scripts/train_cleaned_v1.py
+!loanwise-backend/examples/
+!loanwise-backend/examples/demonstration_input.json
+!loanwise-backend/examples/demonstration_no.json
+!loanwise-infra/
+!loanwise-infra/Dockerfile
+!loanwise-infra/requirements-runtime.txt
+!loanwise-infra/requirements-sdk.txt
+!loanwise-infra/runtime/
+!loanwise-infra/runtime/*.py

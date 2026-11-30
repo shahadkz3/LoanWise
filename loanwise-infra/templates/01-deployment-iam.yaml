@@ -1,0 +1,475 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LoanWise 01-deployment-iam; preparation only, deploy only after separate
+  approval.
+Parameters:
+  ProjectName:
+    Type: String
+    Description: Stable lowercase resource prefix; choose once.
+    AllowedPattern: '[a-z][a-z0-9-]{2,24}'
+  OperatorPrincipalArn:
+    Type: String
+    Description: Existing trusted human/federated role ARN; not an account root.
+    AllowedPattern: arn:[^:]+:iam::[0-9]{12}:role/.+
+  ArtifactBucketName:
+    Type: String
+    Description: Globally unique private bucket name chosen by the operator.
+    AllowedPattern: '[a-z0-9][a-z0-9-]{1,61}[a-z0-9]'
+  FrontendBucketName:
+    Type: String
+    Description: Globally unique private bucket name chosen by the operator.
+    AllowedPattern: '[a-z0-9][a-z0-9-]{1,61}[a-z0-9]'
+Resources:
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName:
+        Fn::Sub: ${ProjectName}-build
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: codebuild.amazonaws.com
+          Action: sts:AssumeRole
+          Condition:
+            StringEquals:
+              aws:SourceAccount:
+                Ref: AWS::AccountId
+            ArnLike:
+              aws:SourceArn:
+                Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${ProjectName}-backend-build
+      Policies:
+      - PolicyName:
+          Fn::Sub: ${ProjectName}-build
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/*/${ProjectName}-*:log-stream:*
+          - Effect: Allow
+            Action:
+            - ecr:GetAuthorizationToken
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - ecr:BatchCheckLayerAvailability
+            - ecr:InitiateLayerUpload
+            - ecr:UploadLayerPart
+            - ecr:CompleteLayerUpload
+            - ecr:PutImage
+            - ecr:BatchGetImage
+            - ecr:GetDownloadUrlForLayer
+            - ecr:DescribeImages
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${ProjectName}-backend
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            - s3:GetObjectVersion
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}/source/*
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}/releases/*
+          - Effect: Allow
+            Action:
+            - s3:GetBucketLocation
+            - s3:GetBucketAcl
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName:
+        Fn::Sub: ${ProjectName}-runtime
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName:
+          Fn::Sub: ${ProjectName}-runtime
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/*/${ProjectName}-*:log-stream:*
+          - Effect: Allow
+            Action:
+            - s3:GetObjectVersion
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}/releases/*
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName:
+        Fn::Sub: ${ProjectName}-cloudformation
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: cloudformation.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName:
+          Fn::Sub: ${ProjectName}-cloudformation
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:CreateBucket
+            - s3:DeleteBucket
+            - s3:GetBucketLocation
+            - s3:GetBucketAcl
+            - s3:ListBucket
+            - s3:GetBucketVersioning
+            - s3:PutBucketVersioning
+            - s3:GetEncryptionConfiguration
+            - s3:PutEncryptionConfiguration
+            - s3:GetBucketPublicAccessBlock
+            - s3:PutBucketPublicAccessBlock
+            - s3:GetBucketOwnershipControls
+            - s3:PutBucketOwnershipControls
+            - s3:GetLifecycleConfiguration
+            - s3:PutLifecycleConfiguration
+            - s3:GetBucketPolicy
+            - s3:PutBucketPolicy
+            - s3:DeleteBucketPolicy
+            - s3:GetBucketTagging
+            - s3:PutBucketTagging
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${FrontendBucketName}
+          - Effect: Allow
+            Action:
+            - ecr:CreateRepository
+            - ecr:DeleteRepository
+            - ecr:DescribeRepositories
+            - ecr:GetRepositoryPolicy
+            - ecr:SetRepositoryPolicy
+            - ecr:DeleteRepositoryPolicy
+            - ecr:GetLifecyclePolicy
+            - ecr:PutLifecyclePolicy
+            - ecr:DeleteLifecyclePolicy
+            - ecr:PutImageTagMutability
+            - ecr:PutImageScanningConfiguration
+            - ecr:ListTagsForResource
+            - ecr:TagResource
+            - ecr:UntagResource
+            - ecr:BatchGetImage
+            - ecr:GetDownloadUrlForLayer
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${ProjectName}-backend
+          - Effect: Allow
+            Action:
+            - lambda:CreateFunction
+            - lambda:DeleteFunction
+            - lambda:GetFunction
+            - lambda:GetFunctionConfiguration
+            - lambda:GetPolicy
+            - lambda:UpdateFunctionCode
+            - lambda:UpdateFunctionConfiguration
+            - lambda:PutFunctionConcurrency
+            - lambda:DeleteFunctionConcurrency
+            - lambda:PublishVersion
+            - lambda:ListVersionsByFunction
+            - lambda:CreateAlias
+            - lambda:UpdateAlias
+            - lambda:GetAlias
+            - lambda:DeleteAlias
+            - lambda:AddPermission
+            - lambda:RemovePermission
+            - lambda:TagResource
+            - lambda:UntagResource
+            - lambda:ListTags
+            - lambda:GetFunctionConcurrency
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-backend*
+          - Effect: Allow
+            Action:
+            - iam:PassRole
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ProjectName}-runtime
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+          - Effect: Allow
+            Action:
+            - iam:PassRole
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ProjectName}-build
+            Condition:
+              StringEquals:
+                iam:PassedToService: codebuild.amazonaws.com
+          - Effect: Allow
+            Action:
+            - iam:GetRole
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ProjectName}-runtime
+            - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ProjectName}-build
+          - Effect: Allow
+            Action:
+            - logs:CreateLogGroup
+            - logs:DeleteLogGroup
+            - logs:DescribeLogGroups
+            - logs:PutRetentionPolicy
+            - logs:DeleteRetentionPolicy
+            - logs:TagResource
+            - logs:UntagResource
+            - logs:ListTagsForResource
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/*/${ProjectName}-*
+          - Effect: Allow
+            Action:
+            - codebuild:CreateProject
+            - codebuild:UpdateProject
+            - codebuild:DeleteProject
+            - codebuild:BatchGetProjects
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${ProjectName}-backend-build
+          - Effect: Allow
+            Action:
+            - cognito-idp:UpdateUserPool
+            - cognito-idp:DeleteUserPool
+            - cognito-idp:DescribeUserPool
+            - cognito-idp:CreateUserPoolClient
+            - cognito-idp:UpdateUserPoolClient
+            - cognito-idp:DeleteUserPoolClient
+            - cognito-idp:DescribeUserPoolClient
+            - cognito-idp:CreateUserPoolDomain
+            - cognito-idp:UpdateUserPoolDomain
+            - cognito-idp:DeleteUserPoolDomain
+            - cognito-idp:CreateManagedLoginBranding
+            - cognito-idp:UpdateManagedLoginBranding
+            - cognito-idp:DeleteManagedLoginBranding
+            - cognito-idp:DescribeManagedLoginBranding
+            - cognito-idp:TagResource
+            - cognito-idp:UntagResource
+            - cognito-idp:ListTagsForResource
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+          - Effect: Allow
+            Action:
+            - apigateway:GET
+            - apigateway:POST
+            - apigateway:PUT
+            - apigateway:PATCH
+            - apigateway:DELETE
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis
+            - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*
+          - Effect: Allow
+            Action:
+            - cloudfront:CreateDistribution
+            - cloudfront:CreateOriginAccessControl
+            - cloudfront:CreateCachePolicy
+            - cloudfront:CreateFunction
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - cloudwatch:PutMetricAlarm
+            - cloudwatch:DeleteAlarms
+            - cloudwatch:DescribeAlarms
+            - cloudwatch:TagResource
+            - cloudwatch:UntagResource
+            - cloudwatch:ListTagsForResource
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${ProjectName}-*
+          - Effect: Allow
+            Action:
+            - cognito-idp:CreateUserPool
+            - cognito-idp:DescribeUserPoolDomain
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion:
+                  Ref: AWS::Region
+          - Effect: Allow
+            Action:
+            - logs:DescribeLogGroups
+            - logs:CreateLogDelivery
+            - logs:PutResourcePolicy
+            - logs:UpdateLogDelivery
+            - logs:DeleteLogDelivery
+            - logs:DescribeResourcePolicies
+            - logs:GetLogDelivery
+            - logs:ListLogDeliveries
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:RequestedRegion:
+                  Ref: AWS::Region
+          - Effect: Allow
+            Action:
+            - cloudfront:UpdateDistribution
+            - cloudfront:GetDistribution
+            - cloudfront:GetDistributionConfig
+            - cloudfront:DeleteDistribution
+            - cloudfront:UpdateOriginAccessControl
+            - cloudfront:GetOriginAccessControl
+            - cloudfront:DeleteOriginAccessControl
+            - cloudfront:UpdateCachePolicy
+            - cloudfront:GetCachePolicy
+            - cloudfront:DeleteCachePolicy
+            - cloudfront:DescribeFunction
+            - cloudfront:GetFunction
+            - cloudfront:UpdateFunction
+            - cloudfront:PublishFunction
+            - cloudfront:DeleteFunction
+            - cloudfront:TagResource
+            - cloudfront:UntagResource
+            - cloudfront:ListTagsForResource
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
+            - Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:origin-access-control/*
+            - Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:cache-policy/*
+            - Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/${ProjectName}-spa
+          - Effect: Allow
+            Action:
+            - logs:PutMetricFilter
+            - logs:DeleteMetricFilter
+            - logs:DescribeMetricFilters
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/apigateway/${ProjectName}-api:*
+          - Effect: Allow
+            Action:
+            - cloudfront:CreateResponseHeadersPolicy
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - cloudfront:GetResponseHeadersPolicy
+            - cloudfront:UpdateResponseHeadersPolicy
+            - cloudfront:DeleteResponseHeadersPolicy
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:response-headers-policy/*
+  DeploymentRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName:
+        Fn::Sub: ${ProjectName}-deployment
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            AWS:
+              Ref: OperatorPrincipalArn
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: ReviewedDeployment
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - cloudformation:CreateStack
+            - cloudformation:UpdateStack
+            - cloudformation:DeleteStack
+            - cloudformation:DescribeStacks
+            - cloudformation:DescribeStackEvents
+            - cloudformation:DescribeStackResources
+            - cloudformation:ListStackResources
+            - cloudformation:GetTemplate
+            - cloudformation:CreateChangeSet
+            - cloudformation:DescribeChangeSet
+            - cloudformation:ExecuteChangeSet
+            - cloudformation:DeleteChangeSet
+            - cloudformation:ContinueUpdateRollback
+            - cloudformation:CancelUpdateStack
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${ProjectName}-*/*
+            - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/${ProjectName}-*/*
+          - Effect: Allow
+            Action:
+            - cloudformation:ValidateTemplate
+            - cloudformation:GetTemplateSummary
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - iam:PassRole
+            Resource:
+              Fn::GetAtt:
+              - ExecutionRole
+              - Arn
+            Condition:
+              StringEquals:
+                iam:PassedToService: cloudformation.amazonaws.com
+          - Effect: Allow
+            Action:
+            - s3:PutObject
+            - s3:GetObject
+            - s3:GetObjectVersion
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}/source/*
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}/releases/*
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${FrontendBucketName}/*
+          - Effect: Allow
+            Action:
+            - s3:ListBucket
+            - s3:GetBucketLocation
+            - s3:ListBucketVersions
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactBucketName}
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${FrontendBucketName}
+          - Effect: Allow
+            Action:
+            - ecr:GetAuthorizationToken
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - ecr:BatchCheckLayerAvailability
+            - ecr:InitiateLayerUpload
+            - ecr:UploadLayerPart
+            - ecr:CompleteLayerUpload
+            - ecr:PutImage
+            - ecr:BatchGetImage
+            - ecr:GetDownloadUrlForLayer
+            - ecr:DescribeImages
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${ProjectName}-backend
+          - Effect: Allow
+            Action:
+            - codebuild:StartBuild
+            - codebuild:BatchGetBuilds
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${ProjectName}-backend-build
+            - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:build/${ProjectName}-backend-build:*
+          - Effect: Allow
+            Action:
+            - cloudfront:CreateInvalidation
+            - cloudfront:GetInvalidation
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
+Outputs:
+  BuildRole:
+    Value:
+      Fn::GetAtt:
+      - BuildRole
+      - Arn
+  RuntimeRole:
+    Value:
+      Fn::GetAtt:
+      - RuntimeRole
+      - Arn
+  ExecutionRole:
+    Value:
+      Fn::GetAtt:
+      - ExecutionRole
+      - Arn
+  DeploymentRole:
+    Value:
+      Fn::GetAtt:
+      - DeploymentRole
+      - Arn

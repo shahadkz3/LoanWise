@@ -1,5 +1,7 @@
 # LoanWise implementation plan
 
+Current scope: **local university showcase only; all further cloud/deployment work is stopped.** Infrastructure remains optional preserved future work. Use [showcase_guide.md](showcase_guide.md) and README for the main workflow; no AWS credentials, Cognito sign-in, Docker or paid services are needed. Earlier cloud-next-step proposals below are historical and do not authorize work.
+
 Status: Stages 1–7 include the local backend and frontend. Frontend TypeScript/build and real API/rendering/HTTP checks passed; browser visual/interaction verification remains pending. Later stages are a plan, not authorization to execute them now.
 
 The local source checkpoint includes readability polish and responsive CSS review at 390px, 768px and 1440px. Screenshot-reviewed responsive layout and actual browser interaction remain pending, separately from automated checks. See `docs/checkpoint.md` for the evidence summary and deliberately excluded private artifacts.

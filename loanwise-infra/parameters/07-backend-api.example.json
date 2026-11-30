@@ -1,0 +1,50 @@
+[
+  {
+    "ParameterKey": "ModelVersion",
+    "ParameterValue": "<cleaned_v1_OR_original>"
+  },
+  {
+    "ParameterKey": "ProjectName",
+    "ParameterValue": "<PROJECTNAME>"
+  },
+  {
+    "ParameterKey": "RuntimeRoleArn",
+    "ParameterValue": "<RUNTIMEROLEARN>"
+  },
+  {
+    "ParameterKey": "ImageUri",
+    "ParameterValue": "<IMAGEURI>"
+  },
+  {
+    "ParameterKey": "ReleaseId",
+    "ParameterValue": "<RELEASEID>"
+  },
+  {
+    "ParameterKey": "ArtifactBucketName",
+    "ParameterValue": "<ARTIFACTBUCKETNAME>"
+  },
+  {
+    "ParameterKey": "BundleVersionId",
+    "ParameterValue": "<BUNDLEVERSIONID>"
+  },
+  {
+    "ParameterKey": "BundleSha256",
+    "ParameterValue": "<BUNDLESHA256>"
+  },
+  {
+    "ParameterKey": "CognitoIssuer",
+    "ParameterValue": "<COGNITOISSUER>"
+  },
+  {
+    "ParameterKey": "CognitoClientId",
+    "ParameterValue": "<COGNITOCLIENTID>"
+  },
+  {
+    "ParameterKey": "FrontendOrigin",
+    "ParameterValue": "<FRONTENDORIGIN>"
+  },
+  {
+    "ParameterKey": "ReleaseRevision",
+    "ParameterValue": "<RELEASEREVISION>"
+  }
+]

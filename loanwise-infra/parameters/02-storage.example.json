@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "ArtifactBucketName",
+    "ParameterValue": "<ARTIFACTBUCKETNAME>"
+  },
+  {
+    "ParameterKey": "FrontendBucketName",
+    "ParameterValue": "<FRONTENDBUCKETNAME>"
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "ParameterKey": "ModelVersion",
+    "ParameterValue": "<cleaned_v1_OR_original>"
+  },
+  {
+    "ParameterKey": "ProjectName",
+    "ParameterValue": "<PROJECTNAME>"
+  },
+  {
+    "ParameterKey": "BuildRoleArn",
+    "ParameterValue": "<BUILDROLEARN>"
+  },
+  {
+    "ParameterKey": "ArtifactBucketName",
+    "ParameterValue": "<ARTIFACTBUCKETNAME>"
+  },
+  {
+    "ParameterKey": "SourceObjectKey",
+    "ParameterValue": "<SOURCEOBJECTKEY>"
+  },
+  {
+    "ParameterKey": "SourceVersionId",
+    "ParameterValue": "<SOURCEVERSIONID>"
+  },
+  {
+    "ParameterKey": "RepositoryUri",
+    "ParameterValue": "<REPOSITORYURI>"
+  },
+  {
+    "ParameterKey": "BaseImage",
+    "ParameterValue": "<BASEIMAGE>"
+  },
+  {
+    "ParameterKey": "ReleaseId",
+    "ParameterValue": "<RELEASEID>"
+  },
+  {
+    "ParameterKey": "BundleVersionId",
+    "ParameterValue": "<BUNDLEVERSIONID>"
+  },
+  {
+    "ParameterKey": "BundleSha256",
+    "ParameterValue": "<BUNDLESHA256>"
+  },
+  {
+    "ParameterKey": "ImageTag",
+    "ParameterValue": "<IMAGETAG>"
+  }
+]

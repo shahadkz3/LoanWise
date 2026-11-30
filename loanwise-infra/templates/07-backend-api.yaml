@@ -1,0 +1,316 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LoanWise 07-backend-api; preparation only, deploy only after separate
+  approval.
+Parameters:
+  ModelVersion:
+    Type: String
+    Default: cleaned_v1
+    AllowedValues: [cleaned_v1, original]
+    Description: Explicit frozen bundle version; original is reviewed rollback only.
+  ProjectName:
+    Type: String
+    Description: Stable lowercase resource prefix; choose once.
+    AllowedPattern: '[a-z][a-z0-9-]{2,24}'
+  RuntimeRoleArn:
+    Type: String
+    Description: Runtime role ARN output.
+  ImageUri:
+    Type: String
+    Description: Same-Region ECR image pinned by digest.
+    AllowedPattern: '[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[^@]+@sha256:[a-f0-9]{64}'
+  ReleaseId:
+    Type: String
+    Description: Immutable artifact release identifier.
+    AllowedPattern: '[A-Za-z0-9][A-Za-z0-9._-]{0,63}'
+  ArtifactBucketName:
+    Type: String
+    Description: Globally unique private bucket name chosen by the operator.
+    AllowedPattern: '[a-z0-9][a-z0-9-]{1,61}[a-z0-9]'
+  BundleVersionId:
+    Type: String
+    Description: Pinned S3 release bundle version ID.
+  BundleSha256:
+    Type: String
+    Description: SHA256 of exact bundle bytes.
+    AllowedPattern: '[a-f0-9]{64}'
+  CognitoIssuer:
+    Type: String
+    Description: Exact user-pool issuer output.
+  CognitoClientId:
+    Type: String
+    Description: Public SPA client ID output.
+  FrontendOrigin:
+    Type: String
+    Description: CloudFront HTTPS origin, no trailing slash.
+    AllowedPattern: https://[a-zA-Z0-9.-]+
+  ReleaseRevision:
+    Type: String
+    Description: Unique deployment revision; changes publish a new Lambda version.
+    AllowedPattern: '[A-Za-z0-9._-]{1,64}'
+Resources:
+  FunctionLog:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${ProjectName}-backend
+      RetentionInDays: 30
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: ${ProjectName}-backend
+      Role:
+        Ref: RuntimeRoleArn
+      PackageType: Image
+      Code:
+        ImageUri:
+          Ref: ImageUri
+      Architectures:
+      - arm64
+      MemorySize: 2048
+      Timeout: 28
+      EphemeralStorage:
+        Size: 1024
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          LOANWISE_MODEL_VERSION:
+            Ref: ModelVersion
+          LOANWISE_ENV: production
+          LOANWISE_AUTH_MODE: cognito
+          LOANWISE_COGNITO_ISSUER:
+            Ref: CognitoIssuer
+          LOANWISE_COGNITO_CLIENT_ID:
+            Ref: CognitoClientId
+          LOANWISE_FRONTEND_ORIGINS:
+            Ref: FrontendOrigin
+          LOANWISE_RELEASE_ID:
+            Ref: ReleaseId
+          LOANWISE_ARTIFACT_BUCKET:
+            Ref: ArtifactBucketName
+          LOANWISE_BUNDLE_VERSION_ID:
+            Ref: BundleVersionId
+          LOANWISE_BUNDLE_SHA256:
+            Ref: BundleSha256
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+          MPLCONFIGDIR: /tmp/matplotlib
+      LoggingConfig:
+        LogFormat: Text
+        LogGroup:
+          Ref: FunctionLog
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+  Version:
+    Type: AWS::Lambda::Version
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      FunctionName:
+        Ref: Function
+      Description:
+        Fn::Sub:
+        - ${ReleaseRevision}:${BundleSha256}:${Digest}
+        - Digest:
+            Fn::Select:
+            - 1
+            - Fn::Split:
+              - '@sha256:'
+              - Ref: ImageUri
+  Live:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName:
+        Ref: Function
+      FunctionVersion:
+        Fn::GetAtt:
+        - Version
+        - Version
+      Name: live
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name:
+        Fn::Sub: ${ProjectName}-api
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+        - Ref: FrontendOrigin
+        AllowMethods:
+        - GET
+        - POST
+        - OPTIONS
+        AllowHeaders:
+        - Content-Type
+        - Authorization
+        MaxAge: 600
+  Authorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId:
+        Ref: Api
+      Name: CognitoAccess
+      AuthorizerType: JWT
+      IdentitySource:
+      - $request.header.Authorization
+      JwtConfiguration:
+        Issuer:
+          Ref: CognitoIssuer
+        Audience:
+        - Ref: CognitoClientId
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId:
+        Ref: Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri:
+        Ref: Live
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 29000
+  ApiLog:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/apigateway/${ProjectName}-api
+      RetentionInDays: 30
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId:
+        Ref: Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 5
+        ThrottlingRateLimit: 2
+        DetailedMetricsEnabled: true
+      AccessLogSettings:
+        DestinationArn:
+          Fn::GetAtt:
+          - ApiLog
+          - Arn
+        Format: '{"requestId":"$context.requestId","status":"$context.status","integrationStatus":"$context.integration.status","responseLength":"$context.responseLength"}'
+  InvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: Live
+      Principal: apigateway.amazonaws.com
+      SourceAccount:
+        Ref: AWS::AccountId
+      SourceArn:
+        Fn::Sub: arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/*/*
+  Route0:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: Api
+      RouteKey: GET /health
+      Target:
+        Fn::Sub: integrations/${Integration}
+      AuthorizationType: NONE
+  Route1:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: Api
+      RouteKey: GET /dashboard
+      Target:
+        Fn::Sub: integrations/${Integration}
+      AuthorizationType: JWT
+      AuthorizerId:
+        Ref: Authorizer
+      AuthorizationScopes:
+      - openid
+  Route2:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: Api
+      RouteKey: GET /data-quality
+      Target:
+        Fn::Sub: integrations/${Integration}
+      AuthorizationType: JWT
+      AuthorizerId:
+        Ref: Authorizer
+      AuthorizationScopes:
+      - openid
+  Route3:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: Api
+      RouteKey: GET /feature-schema
+      Target:
+        Fn::Sub: integrations/${Integration}
+      AuthorizationType: JWT
+      AuthorizerId:
+        Ref: Authorizer
+      AuthorizationScopes:
+      - openid
+  Route4:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: Api
+      RouteKey: GET /model-info
+      Target:
+        Fn::Sub: integrations/${Integration}
+      AuthorizationType: JWT
+      AuthorizerId:
+        Ref: Authorizer
+      AuthorizationScopes:
+      - openid
+  Route5:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: Api
+      RouteKey: GET /model-performance
+      Target:
+        Fn::Sub: integrations/${Integration}
+      AuthorizationType: JWT
+      AuthorizerId:
+        Ref: Authorizer
+      AuthorizationScopes:
+      - openid
+  Route6:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: Api
+      RouteKey: POST /predict
+      Target:
+        Fn::Sub: integrations/${Integration}
+      AuthorizationType: JWT
+      AuthorizerId:
+        Ref: Authorizer
+      AuthorizationScopes:
+      - openid
+Outputs:
+  ApiURL:
+    Value:
+      Fn::GetAtt:
+      - Api
+      - ApiEndpoint
+  ApiId:
+    Value:
+      Ref: Api
+  FunctionName:
+    Value:
+      Ref: Function
+  LiveAliasArn:
+    Value:
+      Ref: Live
+  PublishedVersion:
+    Value:
+      Fn::GetAtt:
+      - Version
+      - Version

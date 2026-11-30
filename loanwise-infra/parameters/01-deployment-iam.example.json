@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "ProjectName",
+    "ParameterValue": "<PROJECTNAME>"
+  },
+  {
+    "ParameterKey": "OperatorPrincipalArn",
+    "ParameterValue": "<OPERATORPRINCIPALARN>"
+  },
+  {
+    "ParameterKey": "ArtifactBucketName",
+    "ParameterValue": "<ARTIFACTBUCKETNAME>"
+  },
+  {
+    "ParameterKey": "FrontendBucketName",
+    "ParameterValue": "<FRONTENDBUCKETNAME>"
+  }
+]

@@ -1,47 +1,61 @@
 # LoanWise — Loan Repayment Risk Prediction
 
-Current local workflow: **active cleaned_v1**, using deliberately modified historical data, documented cleaning, training-only learned preprocessing and a saved Random Forest at 0.50. Assessment shows Yes/No with computed Saabas influences; no score/threshold appears in its result card. See [current checkpoint](docs/checkpoint.md), [activation and rollback](docs/local_activation.md), and [active model card](docs/active_model_card.md). Earlier original-active notes below are historical.
+**A local university website showcase. No deployment or paid service is required.** The existing Python/FastAPI backend and React/TypeScript/Vite frontend run on this Mac without AWS credentials, Docker or Cognito sign-in.
 
-**Additional data-quality issues were deliberately introduced for an academic cleaning demonstration. Evaluation on the previously used test partition; not a fresh independent holdout.**
+Start with the **[showcase guide](docs/showcase_guide.md)** for startup/shutdown, the six-page presentation order, both synthetic predictions and simple troubleshooting.
 
+## Start locally
 
-Stage 8 update: configurable Cognito authentication is prepared without deployment. The local demo remains explicitly unauthenticated on loopback. Public `/health` now reports only API availability; use protected `/model-info` for readiness. See [authentication setup](docs/authentication.md) for configuration, production guards and verification limits.
+Open two terminals from the project root.
 
-
-A local university prototype for exploring historical repayment-difficulty data and supporting human loan review. Scores are uncalibrated, the frozen review threshold is provisional, and outputs are not lending decisions. Cognito authentication and its template are prepared locally; AWS deployment and real sign-in verification remain pending.
-
-## Local startup
-
-From the project root, in separate terminals:
+Backend:
 
 ```sh
-.venv/bin/python loanwise-backend/scripts/run_api.py
+cd /Users/shahadalzarooni/Desktop/LoanWise
+LOANWISE_ENV=development LOANWISE_AUTH_MODE=local-development LOANWISE_API_PORT=8000 LOANWISE_ACTIVE_MODEL_CONFIG=config/active_model.json .venv/bin/python loanwise-backend/scripts/run_api.py
 ```
+
+Frontend:
 
 ```sh
-npm --prefix loanwise-frontend run dev
+cd /Users/shahadalzarooni/Desktop/LoanWise
+VITE_AUTH_MODE=local-development VITE_API_BASE_URL=http://127.0.0.1:8000 npm --prefix loanwise-frontend run dev
 ```
 
-Frontend: http://127.0.0.1:5173/ · API documentation: http://127.0.0.1:8000/docs
+Open **http://127.0.0.1:5173/**. API documentation: http://127.0.0.1:8000/docs. Stop each server with **Control-C** in its terminal. If both servers are already running, open the website directly. Both stay bound to loopback; local mode is explicitly unauthenticated.
 
-The working local environment already contains dependencies and private model/report artifacts. On another checkout, install Python dependencies into a compatible project `.venv` from `requirements.txt` and frontend dependencies using `npm --prefix loanwise-frontend ci`. Restore authorized private data/model/report artifacts separately; they are deliberately excluded from Git. Missing artifacts produce explicit unavailable states. Do not regenerate models or reevaluate the test set merely to start the application.
+The existing `.venv`, node_modules and private model/report artifacts are required. Git excludes installed dependencies, datasets, saved memberships, model binaries, secrets, local environments and generated reports. A fresh source checkout is not a complete artifact backup; restore authorized local artifacts separately. Missing artifacts never trigger automatic training or fabricated fallback results.
 
-## Project structure
+## Six-page presentation
 
-- `loanwise-backend/`: FastAPI service, offline data/model workflows and tests.
-- `loanwise-frontend/`: React/TypeScript/Vite interface, locked dependencies and integration checks.
-- `loanwise-infra/`: separate AWS preparation in the working tree, excluded from this local activation checkpoint; no cloud deployment.
-- `docs/`: architecture, feature decisions/schema, model card, local commands and verification status.
-- Local-only ignored directories: `.venv/`, `data/raw/`, `data/processed/`, `models/`, `reports/`, frontend dependencies/builds and verification output.
+1. **Homepage** — introduce the academic loan-review support problem.
+2. **Dashboard** — distinguish modified raw rows from cleaned unique applications and observed outcomes.
+3. **Data Quality** — explain introduced issues, cleaning and original/modified/cleaned findings.
+4. **Applicant Assessment** — load the primary synthetic example, Continue through the form and submit for **Yes**. Load the alternative, Continue and submit for **No**. Both use real API predictions and computed directional explanations; demo buttons only populate inputs.
+5. **Model Performance** — show saved validation and reused-test evidence, confusion counts and the actual saved curve.
+6. **About** — summarize methodology and limitations.
 
-## Completed work and verification
+The active **cleaned_v1 Random Forest** uses the same 20 original predictors plus its engineered employment indicator. Its frozen threshold is 0.50. The assessment result card shows Yes/No and computed Saabas influences while keeping numerical scores, thresholds and metadata hidden. These are model influences, not causes; the output supports human review, not loan approval/rejection.
 
-Stages 1–6 cover architecture, read-only inspection, leakage-safe preparation, training/validation, frozen final test evaluation and the local API. Stage 7 implements all five frontend pages with actual API data, schema-driven inputs, synthetic demo labelling, error states and no browser storage of financial inputs. Readability polish and phone/tablet CSS refinements are included.
+**Additional data-quality issues were deliberately introduced for an academic cleaning demonstration.** Original data and benchmark artifacts remain preserved. Learned preprocessing fits training data only. **Evaluation on the previously used test partition** is not a fresh independent holdout. Scores are uncalibrated; historical-population transfer, uncertain units/definitions and fairness remain limitations.
 
-Current activation checks: 86 backend tests passed; frontend TypeScript and production builds passed; actual-API React server rendering, page-refresh HTTP routes, CORS, demo prediction and validation-error checks passed. The current synthetic primary returns Yes and the alternative No with real computed influences; verification scores are 0.597421 and 0.283131 respectively, hidden in the result card. The original benchmark score 0.6168 is historical. Historical final test metrics are documented in the model card; models were not retrained or tuned during interface work.
+## Verification and troubleshooting
 
-**Screenshot-reviewed responsive layout: pending, not passed.** CSS rules were inspected at 390px, 768px and 1440px without browser-control tools. No screenshots or rendered-browser measurements were reviewed. Browser navigation, keyboard/touch interaction, visual layout and measured horizontal overflow remain unverified. Automated API/server rendering is separate evidence and does not replace browser checks.
+All six pages passed actual-API React rendering and HTTP refresh checks. All 87 backend tests, TypeScript and production-build checks passed. Both synthetic classifications and computed explanations passed live/direct-pipeline verification. The local showcase requires no bearer tokens or external sign-in/service requests. Optional repeat check:
 
-See [checkpoint verification](docs/checkpoint.md), [local backend](docs/local_backend.md), [local frontend](docs/local_frontend.md), [model card](docs/model_card.md), and [implementation plan](docs/implementation_plan.md).
+```sh
+VITE_AUTH_MODE=local-development VITE_API_BASE_URL=http://127.0.0.1:8000 npm --prefix loanwise-frontend run verify:showcase
+```
 
-This checkpoint is local source control, not a backup of ignored private artifacts. No push, publication or deployment is part of it.
+For “API unavailable,” check the backend terminal and http://127.0.0.1:8000/health, then restart with the commands above and click **Recheck**. The [guide](docs/showcase_guide.md) covers model readiness, port conflicts and sign-in/configuration messages.
+
+**Browser visual/click/keyboard checks remain pending**; HTTP/server rendering is separate evidence. Manually walk through the presentation before class.
+
+## Project notes
+
+- `loanwise-backend/`: local API, frozen-model inference/explanations, offline workflows and tests.
+- `loanwise-frontend/`: six connected pages, local tooling and verification scripts.
+- `docs/`: [showcase guide](docs/showcase_guide.md), [active model card](docs/active_model_card.md), [cleaning documentation](docs/dataset_modification/cleaning_v1.md), [activation/rollback](docs/local_activation.md) and [checkpoint](docs/checkpoint.md).
+- `loanwise-infra/`: **preserved optional future work**. Cloud/deployment work is stopped and is not part of the showcase; no service subscription, cloud setup or Docker container is needed to present.
+
+No model retraining, deployment, paid-service subscription or Git push is part of this local showcase workflow.

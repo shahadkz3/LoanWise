@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "ProjectName",
+    "ParameterValue": "<PROJECTNAME>"
+  },
+  {
+    "ParameterKey": "FunctionName",
+    "ParameterValue": "<FUNCTIONNAME>"
+  },
+  {
+    "ParameterKey": "ApiId",
+    "ParameterValue": "<APIID>"
+  },
+  {
+    "ParameterKey": "BuildProjectName",
+    "ParameterValue": "<BUILDPROJECTNAME>"
+  },
+  {
+    "ParameterKey": "NotificationTopicArn",
+    "ParameterValue": "<NOTIFICATIONTOPICARN>"
+  }
+]
