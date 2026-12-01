@@ -1,0 +1,34 @@
+{
+  "python": "3.14.6",
+  "streamlit": "1.67.0",
+  "method": "Read-only frozen-model inference plus Streamlit AppTest; no training or held-out re-evaluation.",
+  "pages_rendered": [
+    "Homepage",
+    "Dashboard",
+    "Data Quality",
+    "Applicant Assessment",
+    "Model Performance",
+    "About"
+  ],
+  "synthetic_yes": {
+    "classification": "Yes",
+    "computed_influences": 3
+  },
+  "synthetic_no": {
+    "classification": "No",
+    "computed_influences": 3
+  },
+  "checks": [
+    "required fields rejected",
+    "non-finite numeric input rejected",
+    "identifier/target inputs rejected",
+    "valid zero preserved",
+    "real UI form submissions for both synthetic examples",
+    "assessment session cleared on leaving page",
+    "model checksum unchanged",
+    "git dry-run includes reviewed model and excludes caches"
+  ],
+  "cloud_deployment": "Not performed",
+  "browser_visual_review": "Not performed; AppTest is separate evidence",
+  "model_sha256": "d9ec60fa3168dc6ec0c626563d30b85c5d5d80466b852614b3a704c9a6be2ea6"
+}

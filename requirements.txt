@@ -1,3 +1,5 @@
+# Verified against the existing Python 3.14.6 macOS arm64 environment.
+# Backend/offline tooling; Streamlit uses streamlit_app/requirements.txt separately.
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0

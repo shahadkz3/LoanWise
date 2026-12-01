@@ -1,0 +1,5 @@
+# Model artifacts remain private pending explicit distribution review.
+*.joblib
+.venv/
+__pycache__/
+*.pyc

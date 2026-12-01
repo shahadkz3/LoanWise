@@ -1,0 +1,32 @@
+{
+  "version": "random_forest-cleaned_v1-d9ec60fa3168",
+  "threshold": 0.5,
+  "artifacts": {
+    "random_forest.joblib": "d9ec60fa3168dc6ec0c626563d30b85c5d5d80466b852614b3a704c9a6be2ea6",
+    "schema.json": "fa69ce8d47e862b3571e84f27057f3a64796037b1c3ccbc1de1de4ca1ffbffae",
+    "validation.csv": "d84010d293b6ce5468fa6e6ebf93dde3e5dfca9005f44d33b44f536ed5043531",
+    "evaluation.json": "b863f0709d117f75256e8337c8f583a281a0be0afd914bbe9b7808b58a78f857",
+    "cleaning.json": "e4dd7613e42c8e6b8ed220958c3cf55462656ccb973e1f62edfd50ee6fc94fc5",
+    "precision_recall.png": "af405f20fea2a3d771ce4f505fb33eac5015562c6fd7ac39f8b54cdd44314821",
+    "confusion_matrix.png": "0bfa253b7a8c8375910bef659ce97b83444744f8ce6f8e69a7d2ac215ec222ee",
+    "example_yes.json": "d0c255e899f02427e78bda25f707d6f100934a4b57adca1e788a76f128b99024",
+    "example_no.json": "78985f7a513b3047a55c32975640094aaaed0d1602c7d468039f6b6beb3cc0e9"
+  },
+  "source_hashes": {
+    "loanwise-backend/loanwise/preparation.py": "9436e7185e03bc6559e96dde42cccbb6a096bbf70ce728a4203a8ddfe45aef5f",
+    "loanwise-backend/loanwise/cleaned_modeling.py": "af173a03c63dca88b3cf11f4d4747a97d2436d0ce47f22781d56eca13807befb",
+    "loanwise-backend/loanwise/modified_cleaning.py": "1f6e4e08aff99bfc2805a0e6ecacb7247c8e355b9f10261d33b6b126d4e0a4c0",
+    "loanwise-backend/loanwise/explanations.py": "9a1af442b4fbd2edad4a23d537d8d0bea93ae80f1f066c611fa0d9f759cee392"
+  },
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.8.0"
+  },
+  "tested_training_python": "3.14.6",
+  "target": "TARGET=1 means repayment difficulties under original dataset definition; 0 means otherwise.",
+  "disclosure": "Additional data-quality issues were deliberately introduced for an academic cleaning demonstration."
+}

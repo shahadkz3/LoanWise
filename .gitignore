@@ -45,3 +45,12 @@ secrets/
 /data/audit/
 application_train*.csv
 quality_issues_manifest.csv
+
+# Publication safeguards
+.streamlit/secrets.toml
+venv/
+env/
+.ipynb_checkpoints/
+*.sqlite
+*.db
+kaggle.json

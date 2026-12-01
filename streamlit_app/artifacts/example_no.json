@@ -1,0 +1,17 @@
+{
+  "NAME_CONTRACT_TYPE": "Revolving loans",
+  "AMT_INCOME_TOTAL": 300000,
+  "AMT_CREDIT": 100000,
+  "AMT_ANNUITY": 5000,
+  "FLAG_OWN_CAR": "Y",
+  "FLAG_OWN_REALTY": "Y",
+  "NAME_INCOME_TYPE": "Working",
+  "NAME_HOUSING_TYPE": "House / apartment",
+  "DAYS_EMPLOYED": -7000,
+  "FLAG_MOBIL": 1,
+  "FLAG_EMP_PHONE": 1,
+  "FLAG_PHONE": 1,
+  "FLAG_EMAIL": 1,
+  "AMT_GOODS_PRICE": 100000,
+  "OWN_CAR_AGE": 3
+}
