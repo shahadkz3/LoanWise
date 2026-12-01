@@ -188,6 +188,10 @@ not prove fairness. See the [active model card](docs/active_model_card.md).
 
 ## Live Streamlit application link
 
+**Current public deployment mode: model-free showcase.** All six pages use saved
+aggregate evidence; predictions and individual explanations are unavailable without
+the private model. See [the exact manual deployment step](docs/public_streamlit_showcase.md).
+
 **[Add the actual verified permanent Streamlit URL after authorized publication.]**
 See the [deployment attempt and Linux checks](docs/streamlit_deployment_status.md).
 No permanent deployment has been verified. `localhost` links work only on the host
@@ -222,6 +226,7 @@ See [publication readiness](docs/publication_readiness.md) and the
 [exact GitHub/Streamlit release checklist](docs/streamlit_release_checklist.md). Private data, audit rows,
 models, environments, installed dependencies and secrets remain excluded. The user
 authorized source publication to GitHub; Streamlit deployment remains pending,
-including resolution of model distribution permission. No team contributions or
+in model-free showcase mode. Model distribution permission is required only for a
+future live-inference release. No team contributions or
 commit histories are fabricated. Browser visual
 review and real hosted Streamlit verification remain separate from automated checks.

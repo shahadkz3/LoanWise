@@ -24,7 +24,7 @@ def get_bundle():
 
 # Aggregate pages remain useful even if inference dependencies fail to load.
 try:
-    verify_files()
+    verify_files(include_model=False)
     schema = read_json('schema.json')
     cleaning = read_json('cleaning.json')
     evaluation = read_json('evaluation.json')
@@ -79,8 +79,11 @@ if page=='Homepage':
     a,b,c=st.columns(3)
     a.markdown('### 1. Explore the data\nReview the dataset, quality findings and model evidence.')
     b.markdown('### 2. Assess an application\nEnter the 20 original fields or load a clearly synthetic example.')
-    c.markdown('### 3. Read the result\nSee a Yes/No prediction and individual model influences.')
-    st.info('Predictions support review. They do not approve or reject loans or guarantee repayment outcomes.')
+    c.markdown('### 3. Read the result\nPredictions and model influences require the authorized saved model.')
+    if not (ASSETS/'random_forest.joblib').is_file():
+        st.info('Predictions unavailable in this public showcase. The trained model is excluded while hosting permission is unresolved. Explore the saved results and data-quality findings.')
+    else:
+        st.info('Predictions support review. They do not approve or reject loans or guarantee repayment outcomes.')
     st.caption('This is the Streamlit interface to the same frozen cleaned_v1 model used by the local React/FastAPI website.')
     st.warning(DISCLOSURE)
 
@@ -140,8 +143,9 @@ elif page=='Applicant Assessment':
     try:
         bundle=get_bundle()
     except Exception:
-        st.error('The saved model could not be loaded. Check the pinned dependencies and package files. No substitute prediction is shown.')
-        st.stop()
+        bundle=None
+        st.session_state.pop('assessment_result',None)
+        st.warning('Predictions unavailable. The saved model is not available in this showcase while hosting permission remains unresolved, or could not be verified. No prediction or explanation will be generated. You can explore the form using synthetic inputs.')
     a,b,c=st.columns(3)
     a.button('Load primary synthetic example',on_click=reset_example,args=('example_yes.json',))
     b.button('Load alternative synthetic example',on_click=reset_example,args=('example_no.json',))
@@ -149,7 +153,7 @@ elif page=='Applicant Assessment':
     st.session_state.setdefault('draft',{})
     st.session_state.setdefault('step',0)
     if st.session_state.get('example_note'):
-        st.caption('Synthetic example loaded. Submit the form to request a real model prediction.')
+        st.caption('Synthetic example loaded. These are demonstration inputs, not a prediction.' if bundle is None else 'Synthetic example loaded. Submit the form to request a real model prediction.')
     if 'assessment_result' in st.session_state:
         result=st.session_state['assessment_result']
         st.subheader('Assessment result')
@@ -186,7 +190,7 @@ elif page=='Applicant Assessment':
                         index=options.index(stored) if stored in options else 0
                         entered[name]=st.selectbox(label,options,index=index,key='field_'+name,
                             format_func=lambda x:'Leave blank' if x is None else str(x),help=help_text)
-            go=st.form_submit_button('Continue' if step<2 else 'Predict repayment difficulties',type='primary')
+            go=st.form_submit_button('Continue' if step<2 else ('Predictions unavailable' if bundle is None else 'Predict repayment difficulties'),type='primary',disabled=step==2 and bundle is None)
         if go:
             combined={**st.session_state['draft'],**entered}
             values,errors=parse_inputs(schema,combined)
@@ -215,6 +219,7 @@ elif page=='Applicant Assessment':
 elif page=='Model Performance':
     st.title('Model performance')
     st.warning(CONTEXT)
+    st.caption('Previously computed evaluation of the preserved local cleaned_v1 model. Saved results do not mean live predictions are available in this public app.')
     st.subheader('Validation comparison · model selection')
     comparison=pd.read_csv(ASSETS/'validation.csv')
     displayed=comparison[['model','average_precision','roc_auc','precision','recall','f1','flagged_percentage']].copy()

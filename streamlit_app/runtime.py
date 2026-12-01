@@ -18,9 +18,11 @@ def read_json(name):
     return json.loads((ASSETS / name).read_text())
 
 
-def verify_files():
+def verify_files(*, include_model=True):
     manifest = read_json('manifest.json')
     for name, expected in manifest['artifacts'].items():
+        if name == 'random_forest.joblib' and not include_model:
+            continue
         if hashlib.sha256((ASSETS/name).read_bytes()).hexdigest() != expected:
             raise ValueError('Saved application artifacts do not match the reviewed version.')
     for name, expected in manifest['source_hashes'].items():

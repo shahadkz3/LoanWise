@@ -1,5 +1,10 @@
 # Streamlit deployment attempt — 1 December 2026
 
+**Later update:** the user authorized a model-free public showcase. The source now
+loads without the model. Follow [current manual steps](public_streamlit_showcase.md).
+Earlier model-required blocking statements below are historical and apply only to
+live inference; no model distribution is needed for the current showcase.
+
 ## Result
 
 Deployment is authorized by the project owner but **not performed**. There is no

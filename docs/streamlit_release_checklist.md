@@ -1,5 +1,9 @@
 # GitHub and Streamlit Community Cloud preparation
 
+**Current update:** [model-free public showcase](public_streamlit_showcase.md) is
+authorized and supports deployment with predictions unavailable. Model-distribution
+blockers below apply to a future inference-enabled release, not this showcase.
+
 Checked locally on **1 December 2026**. The user subsequently authorized a source-only
 GitHub commit and push. The user subsequently authorized Streamlit deployment too; see
 [the current attempt and blockers](streamlit_deployment_status.md).

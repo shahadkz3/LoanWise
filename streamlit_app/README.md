@@ -1,5 +1,10 @@
 # LoanWise Streamlit addition
 
+**Current public release:** a model-free showcase works with the model excluded.
+All six pages are available; prediction submission is clearly unavailable.
+Follow [current deployment instructions](../docs/public_streamlit_showcase.md);
+earlier inference-release instructions below describe the optional local-model path.
+
 This folder adds a six-page Streamlit interface to the existing LoanWise repository.
 It reuses the checksum-pinned cleaned_v1 Random Forest, preprocessing and Saabas
 explanation code. It does not alter the React/FastAPI website, train models or
@@ -38,8 +43,8 @@ Each student must commit their own work; do not create commits on their behalf.
 ## Future deployment on Streamlit Community Cloud
 
 Follow [the release checklist](../docs/streamlit_release_checklist.md) first.
-Model distribution is currently blocked pending review; do not deploy a source-only
-checkout or bypass the private-model ignore rule without approval.
+Model distribution remains pending review. A source-only checkout can now deploy
+as the explicit model-free showcase; keep the model excluded.
 
 
 1. Sign in at https://share.streamlit.io/ with the GitHub account.
