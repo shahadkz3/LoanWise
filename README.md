@@ -189,6 +189,7 @@ not prove fairness. See the [active model card](docs/active_model_card.md).
 ## Live Streamlit application link
 
 **[Add the actual verified permanent Streamlit URL after authorized publication.]**
+See the [deployment attempt and Linux checks](docs/streamlit_deployment_status.md).
 No permanent deployment has been verified. `localhost` links work only on the host
 computer; temporary tunnels are not permanent hosting. Do not invent a `.streamlit.app` URL.
 

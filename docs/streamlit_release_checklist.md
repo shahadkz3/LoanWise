@@ -1,7 +1,8 @@
 # GitHub and Streamlit Community Cloud preparation
 
 Checked locally on **1 December 2026**. The user subsequently authorized a source-only
-GitHub commit and push. Streamlit deployment is not authorized.
+GitHub commit and push. The user subsequently authorized Streamlit deployment too; see
+[the current attempt and blockers](streamlit_deployment_status.md).
 Application design, model, preprocessing and threshold are unchanged.
 
 ## Current status
@@ -56,7 +57,8 @@ No instructor approval, public-hosting approval or model-distribution approval i
 implied. Existing `streamlit_app/verification.json` is historical evidence; its old
 Git dry-run claim predates the current private-model ignore rule.
 
-No native Linux package install was attempted during this preparation. The frozen
+The initial preparation did not install on Linux; a later Linux ARM64 test passed
+(see the deployment status above). Hosted compatibility remains unverified. The frozen
 model dependencies and Python 3.14 must resolve on Cloud's Linux environment.
 Do not silently change versions if resolution fails; retain build errors and
 investigate compatibility. Cloud deployment, external browser access, visual review,
